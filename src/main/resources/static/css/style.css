@@ -305,3 +305,248 @@ label { font-size: 13px; color: var(--text-muted); margin-bottom: 5px; display: 
 }
 .quick-questions button:hover { border-color: var(--primary); color: var(--primary-dark); background: var(--primary-light); }
 .typing { color: var(--text-muted); font-size: 13px; padding: 4px 0; }
+
+/* ============================================================
+   患者端首页（门户式首页：顶部工具条 + 主导航 + 主视觉 + 服务宫格
+   + 公告/通知 + 常挂号医生/科室导航 + 医生介绍 + 页脚）
+   参考综合医院官网首页的信息层级，不使用实景照片，全部为色块与文字
+   ============================================================ */
+.portal { background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
+.portal .wrap { width: min(1200px, 100% - 48px); margin: 0 auto; }
+
+/* —— 顶部工具条 —— */
+.portal-utility { background: var(--primary-dark); color: rgba(255, 255, 255, .82); font-size: 12px; }
+.portal-utility .wrap { height: 36px; display: flex; align-items: center; gap: 12px; }
+.portal-utility .sep { width: 1px; height: 12px; background: rgba(255, 255, 255, .25); }
+.portal-utility .spacer { flex: 1; }
+.portal-utility a { color: rgba(255, 255, 255, .82); }
+.portal-utility a:hover { color: #fff; }
+
+/* —— 头部 + 主导航 —— */
+.portal-header {
+    background: #fff; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+    box-shadow: 0 2px 12px rgba(13, 148, 136, .04);
+}
+.portal-header .wrap { height: 76px; display: flex; align-items: center; gap: 20px; }
+.portal-header .brand { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.portal-header .brand .logo {
+    width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
+    background: var(--primary-grad); color: #fff; font-size: 22px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(13, 148, 136, .28);
+}
+.portal-header .brand .name { font-size: 20px; font-weight: 800; color: var(--text); line-height: 1.2; letter-spacing: .5px; }
+.portal-header .brand .sub { font-size: 11px; color: var(--text-muted); }
+.portal-nav { display: flex; align-items: center; gap: 2px; flex: 1; justify-content: flex-end; }
+.portal-nav a {
+    padding: 8px 13px; border-radius: 9px; font-size: 14px; color: var(--text-body);
+    white-space: nowrap; transition: all .15s;
+}
+.portal-nav a:hover { background: var(--primary-light); color: var(--primary-dark); }
+.portal-nav a.active { background: var(--primary-light); color: var(--primary-dark); font-weight: 600; }
+.portal-bell {
+    position: relative; flex-shrink: 0; width: 38px; height: 38px; border-radius: 11px;
+    border: 1px solid var(--border); background: #fff; font-size: 17px;
+    display: flex; align-items: center; justify-content: center;
+}
+.portal-bell:hover { border-color: var(--primary); background: var(--primary-light); }
+.portal-bell .count {
+    position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px;
+    border-radius: 9px; background: var(--danger); color: #fff;
+    font-size: 10px; font-weight: 600; line-height: 17px; text-align: center;
+}
+
+/* —— 主视觉 —— */
+.portal-hero { padding-top: 24px; }
+.portal-hero .hero-inner {
+    position: relative; overflow: hidden;
+    background: linear-gradient(120deg, #0f766e 0%, #0d9488 48%, #0ea5e9 100%);
+    border-radius: 22px; padding: 40px 44px;
+    display: flex; align-items: center; gap: 34px;
+    box-shadow: 0 18px 44px rgba(13, 148, 136, .22);
+}
+.portal-hero .hero-inner::before,
+.portal-hero .hero-inner::after {
+    content: ""; position: absolute; border-radius: 50%;
+    background: rgba(255, 255, 255, .08); pointer-events: none;
+}
+.portal-hero .hero-inner::before { width: 340px; height: 340px; right: -110px; top: -150px; }
+.portal-hero .hero-inner::after { width: 220px; height: 220px; right: 240px; bottom: -170px; }
+.hero-copy { flex: 1; min-width: 0; position: relative; z-index: 1; }
+.hero-copy .eyebrow {
+    display: inline-block; padding: 4px 12px; border-radius: 20px;
+    background: rgba(255, 255, 255, .18); color: #fff; font-size: 12px; letter-spacing: 1px;
+}
+.hero-copy h1 { color: #fff; font-size: 32px; line-height: 1.32; margin: 12px 0; font-weight: 800; letter-spacing: 1px; }
+.hero-copy p { color: rgba(255, 255, 255, .84); font-size: 14px; max-width: 500px; line-height: 1.8; }
+.hero-actions { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px; }
+.portal-hero .btn { box-shadow: 0 8px 20px rgba(3, 56, 52, .25); }
+.portal-hero .btn.ghost { background: rgba(255, 255, 255, .16); color: #fff; border: 1px solid rgba(255, 255, 255, .5); box-shadow: none; }
+.portal-hero .btn.ghost:hover { background: rgba(255, 255, 255, .26); color: #fff; }
+.hero-card {
+    position: relative; z-index: 1; width: 300px; flex-shrink: 0;
+    background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .26);
+    border-radius: 18px; padding: 18px 20px; color: #fff;
+    backdrop-filter: blur(6px);
+}
+.hero-card-head { font-size: 13px; color: rgba(255, 255, 255, .82); letter-spacing: .5px; }
+.hero-stats { display: flex; justify-content: space-between; gap: 8px; margin: 14px 0 16px; }
+.hero-stats .hs { text-align: center; flex: 1; }
+.hero-stats .n { font-size: 24px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.hero-stats .n.warn { color: #fde68a; }
+.hero-stats .n.ok { color: #a7f3d0; }
+.hero-stats .l { font-size: 11px; color: rgba(255, 255, 255, .75); margin-top: 2px; }
+.hero-card-link {
+    display: block; padding-top: 12px; border-top: 1px dashed rgba(255, 255, 255, .32);
+    font-size: 13px; color: #fff;
+}
+.hero-card-link:hover { color: #ccfbf1; }
+
+/* —— 区块标题 —— */
+.portal-block, .portal-columns { margin: 26px auto 0; }
+.sec-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.sec-head h2 {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 18px; font-weight: 700; color: var(--text);
+}
+.sec-head h2 i {
+    display: inline-block; width: 4px; height: 18px; border-radius: 2px;
+    background: var(--primary-grad);
+}
+.sec-head .sec-sub { font-size: 12px; color: var(--text-muted); }
+.sec-head .more { margin-left: auto; font-size: 13px; color: var(--primary); }
+.sec-head .more:hover { color: var(--primary-dark); }
+
+/* —— 就医服务宫格 —— */
+.quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; }
+.quick {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px 14px; text-align: center; transition: all .2s;
+    box-shadow: var(--shadow);
+}
+.quick:hover { transform: translateY(-3px); border-color: #b5e8e0; box-shadow: var(--shadow-lg); }
+.quick .qi {
+    width: 46px; height: 46px; border-radius: 14px; margin: 0 auto 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 21px;
+}
+.quick .qi.teal { background: var(--primary-light); }
+.quick .qi.blue { background: var(--info-bg); }
+.quick .qi.green { background: #dcfce7; }
+.quick .qi.amber { background: var(--warning-bg); }
+.quick .qi.purple { background: #ede9fe; }
+.quick .qi.slate { background: #f1f5f9; }
+.quick .qt { font-size: 15px; font-weight: 600; color: var(--text-body); }
+.quick .qd { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+/* —— 两栏面板 —— */
+.portal-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 20px 22px; min-width: 0;
+}
+.news-list { list-style: none; }
+.news-list li {
+    display: flex; align-items: center; gap: 14px;
+    padding: 11px 0; border-bottom: 1px dashed #dbeee9;
+}
+.news-list li:last-child { border-bottom: none; }
+.news-list .nt {
+    flex: 1; min-width: 0; font-size: 14px; color: var(--text-body);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.news-list .nd { flex-shrink: 0; font-size: 12px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+
+/* —— 常挂号医生 —— */
+.fav-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 0; border-bottom: 1px dashed #dbeee9;
+}
+.fav-row:last-of-type { border-bottom: none; }
+.fav-avatar {
+    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+    background: var(--primary-grad); color: #fff; font-size: 17px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+}
+.fav-info { flex: 1; min-width: 0; }
+.fav-info .n { font-size: 14px; font-weight: 600; color: var(--text); }
+.fav-info .s {
+    font-size: 12px; color: var(--text-muted); margin-top: 2px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fav-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+/* —— 科室导航 —— */
+.dept-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 10px; }
+.dept {
+    background: #f8fdfc; border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; transition: all .15s;
+}
+.dept:hover { border-color: var(--primary); background: var(--primary-light); }
+.dept .dn { font-size: 14px; font-weight: 600; color: var(--text); }
+.dept .dc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* —— 医生介绍 —— */
+.doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.doc {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 18px; transition: all .2s; display: block;
+}
+.doc:hover { transform: translateY(-3px); border-color: #b5e8e0; box-shadow: var(--shadow-lg); }
+.doc-top { display: flex; align-items: center; gap: 12px; }
+.doc-top .avatar {
+    width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+    background: var(--primary-grad); color: #fff; font-size: 19px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+}
+.doc-top .name { font-size: 15px; font-weight: 700; color: var(--text-body); }
+.doc-top .meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.doc-tags { margin-top: 12px; }
+.doc-tags span {
+    display: inline-block; font-size: 12px; padding: 3px 9px; border-radius: 6px;
+    background: var(--primary-light); color: var(--primary-dark);
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.doc-foot {
+    display: flex; align-items: center; gap: 6px; margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid #f0f7f5; font-size: 12px; color: var(--text-muted);
+}
+
+/* —— 空状态 —— */
+.empty { font-size: 13px; color: var(--text-muted); padding: 10px 0; }
+
+/* —— 页脚 —— */
+.portal-footer {
+    margin-top: 36px; background: #fff; border-top: 1px solid var(--border);
+    padding: 28px 0 18px;
+}
+.portal-footer .foot-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
+.portal-footer .fname { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.portal-footer .ftitle { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.portal-footer .fcol div { font-size: 12px; color: var(--text-muted); line-height: 1.9; }
+.portal-footer .copy {
+    margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--border);
+    text-align: center; font-size: 12px; color: #94a3b8;
+}
+
+@media (max-width: 1080px) {
+    .portal-nav a { padding: 8px 9px; font-size: 13px; }
+    .hero-copy h1 { font-size: 27px; }
+    .hero-card { width: 270px; }
+}
+@media (max-width: 900px) {
+    .portal-header .wrap { height: auto; padding: 12px 0; flex-wrap: wrap; }
+    .portal-nav { order: 3; width: 100%; justify-content: flex-start; overflow-x: auto; padding-bottom: 2px; }
+    .portal-header .portal-bell { margin-left: auto; }
+    .hero-inner { flex-direction: column; align-items: stretch; padding: 28px 26px; }
+    .hero-card { width: 100%; }
+    .portal-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+    .portal .wrap { width: calc(100% - 26px); }
+    .portal-utility .wrap { height: auto; padding: 6px 0; flex-wrap: wrap; gap: 8px; }
+    .portal-utility span:nth-child(3) { display: none; }
+    .hero-copy h1 { font-size: 23px; }
+    .quick-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+    .fav-right .btn { display: none; }
+}

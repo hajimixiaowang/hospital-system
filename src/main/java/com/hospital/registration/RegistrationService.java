@@ -131,4 +131,13 @@ public class RegistrationService {
     public List<RegistrationView> listByPatient(Long patientId) {
         return registrationMapper.listByPatient(patientId);
     }
+
+    /**
+     * 常挂号医生：从挂号记录统计（不再维护收藏表）。
+     *
+     * @param limit 最多返回的医生数量
+     */
+    public List<Map<String, Object>> listFrequentDoctors(Long patientId, int limit) {
+        return registrationMapper.listFrequentDoctors(patientId, limit);
+    }
 }

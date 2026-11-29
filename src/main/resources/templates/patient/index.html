@@ -1,67 +1,239 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="fragments :: head('患者首页')"></head>
+<head th:replace="fragments :: head('首页')"></head>
 <body>
-<div class="layout">
-    <aside th:replace="fragments :: patient-sidebar('home')"></aside>
-    <div class="main">
-        <header th:replace="fragments :: topbar('患者首页', ${user})"></header>
-        <div class="content">
+<div class="portal">
 
-            <div class="stat-grid">
-                <div class="stat">
-                    <div class="icon blue">📋</div>
-                    <div><div class="num" th:text="${regCount}">0</div><div class="label">我的挂号</div></div>
-                </div>
-                <div class="stat">
-                    <div class="icon amber">💰</div>
-                    <div><div class="num" th:text="${toPay}">0</div><div class="label">待支付</div></div>
-                </div>
-                <div class="stat">
-                    <div class="icon green">💊</div>
-                    <div><div class="num" th:text="${visited}">0</div><div class="label">已就诊</div></div>
-                </div>
-                <div class="stat">
-                    <div class="icon red">⭐</div>
-                    <div><div class="num" th:text="${favCount}">0</div><div class="label">收藏医生</div></div>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-head">
-                    <h2>📢 医院公告</h2>
-                </div>
-                <div th:each="a : ${announcements}" class="announce-item">
-                    <div class="t" th:text="${a.title}"></div>
-                    <div class="c" th:text="${a.content}"></div>
-                    <div class="d" th:text="'发布于 ' + ${#temporals.format(a.createTime, 'yyyy-MM-dd HH:mm')}"></div>
-                </div>
-                <div th:if="${#lists.isEmpty(announcements)}" style="color:var(--text-muted);font-size:14px">暂无公告</div>
-            </div>
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
-                <div class="card" style="margin-bottom:0">
-                    <div class="card-head"><h2>🔔 最近通知</h2>
-                        <a th:href="@{/patient/notifications}" style="font-size:13px;color:var(--primary)">全部</a></div>
-                    <div th:each="n : ${recentNotices}" class="announce-item" th:if="${nStat.index < 5}">
-                        <div class="t" th:text="${n.title}"></div>
-                        <div class="c" th:text="${n.content}"></div>
-                    </div>
-                    <div th:if="${#lists.isEmpty(recentNotices)}" style="color:var(--text-muted);font-size:14px">暂无通知</div>
-                </div>
-                <div class="card" style="margin-bottom:0">
-                    <div class="card-head"><h2>⭐ 我的收藏医生</h2>
-                        <a th:href="@{/patient/favorites}" style="font-size:13px;color:var(--primary)">管理</a></div>
-                    <div th:each="f : ${favorites}" class="announce-item" th:if="${fStat.index < 5}">
-                        <div class="t" th:text="${f.doctorName} + ' · ' + ${f.title}"></div>
-                        <div class="c" th:text="${f.deptName} + ' · ' + ${f.goodAt}"></div>
-                    </div>
-                    <div th:if="${#lists.isEmpty(favorites)}" style="color:var(--text-muted);font-size:14px">还没有收藏医生</div>
-                </div>
-            </div>
-
+    <!-- ==================== 顶部工具条 ==================== -->
+    <div class="portal-utility">
+        <div class="wrap">
+            <span th:text="'咨询电话 ' + ${servicePhone}">咨询电话</span>
+            <span class="sep"></span>
+            <span>门诊时间 08:00 - 12:00 / 13:30 - 17:30</span>
+            <span class="spacer"></span>
+            <span th:text="'您好，' + ${user.realName}">您好</span>
+            <a th:href="@{/patient/profile}">个人中心</a>
+            <a th:href="@{/logout}">退出</a>
         </div>
     </div>
+
+    <!-- ==================== 头部 + 主导航 ==================== -->
+    <header class="portal-header">
+        <div class="wrap">
+            <a class="brand" th:href="@{/patient}">
+                <div class="logo">🏥</div>
+                <div>
+                    <div class="name" th:text="${hospitalName}">仁和医院</div>
+                    <div class="sub">门诊预约挂号服务平台</div>
+                </div>
+            </a>
+            <nav class="portal-nav">
+                <a class="active" th:href="@{/patient}">首页</a>
+                <a th:href="@{/patient/doctors}">医生科室</a>
+                <a th:href="@{/patient/booking}">预约挂号</a>
+                <a th:href="@{/patient/registrations}">我的订单</a>
+                <a th:href="@{/patient/records}">个人病历</a>
+                <a th:href="@{/patient/guide}">就诊须知</a>
+                <a th:href="@{/patient/assistant}">AI 助手</a>
+            </nav>
+            <a class="portal-bell" th:href="@{/patient/notifications}" title="我的通知">
+                <span>🔔</span>
+                <span class="count" th:if="${unreadCount > 0}" th:text="${unreadCount}">0</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- ==================== 主视觉（无实景照片，纯色块 + 文案） ==================== -->
+    <section class="portal-hero">
+        <div class="wrap hero-inner">
+            <div class="hero-copy">
+                <div class="eyebrow">在线预约 · 分时段就诊</div>
+                <h1>线上预约挂号<br>到院直接就诊</h1>
+                <p>按科室、职称、时段实时查看剩余号源，挂号费依据患者类型自动核算，支持在线支付与取消退号。</p>
+                <div class="hero-actions">
+                    <a class="btn" th:href="@{/patient/booking}">立即预约挂号</a>
+                    <a class="btn ghost" th:href="@{/patient/doctors}">浏览医生科室</a>
+                </div>
+            </div>
+            <div class="hero-card">
+                <div class="hero-card-head">我的就诊概览</div>
+                <div class="hero-stats">
+                    <div class="hs">
+                        <div class="n" th:text="${regCount}">0</div>
+                        <div class="l">累计挂号</div>
+                    </div>
+                    <div class="hs">
+                        <div class="n warn" th:text="${toPay}">0</div>
+                        <div class="l">待支付</div>
+                    </div>
+                    <div class="hs">
+                        <div class="n ok" th:text="${visited}">0</div>
+                        <div class="l">已就诊</div>
+                    </div>
+                </div>
+                <a class="hero-card-link" th:href="@{/patient/registrations}">查看订单 / 去支付 →</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 就医服务 ==================== -->
+    <section class="wrap portal-block">
+        <div class="sec-head">
+            <h2><i></i>就医服务</h2>
+            <span class="sec-sub">常用功能，一键直达</span>
+        </div>
+        <div class="quick-grid">
+            <a class="quick" th:href="@{/patient/booking}">
+                <div class="qi teal">📅</div>
+                <div class="qt">预约挂号</div>
+                <div class="qd">实时号源 · 直接下单</div>
+            </a>
+            <a class="quick" th:href="@{/patient/registrations}">
+                <div class="qi blue">📋</div>
+                <div class="qt">我的订单</div>
+                <div class="qd">支付 · 取消 · 查询</div>
+            </a>
+            <a class="quick" th:href="@{/patient/records}">
+                <div class="qi green">📖</div>
+                <div class="qt">个人病历</div>
+                <div class="qd">诊断与处方记录</div>
+            </a>
+            <a class="quick" th:href="@{/patient/guide}">
+                <div class="qi amber">📢</div>
+                <div class="qt">就诊须知</div>
+                <div class="qd">流程与注意事项</div>
+            </a>
+            <a class="quick" th:href="@{/patient/assistant}">
+                <div class="qi purple">🤖</div>
+                <div class="qt">AI 助手</div>
+                <div class="qd">挂号问题随时问</div>
+            </a>
+            <a class="quick" th:href="@{/patient/profile}">
+                <div class="qi slate">⚙️</div>
+                <div class="qt">个人中心</div>
+                <div class="qd">资料与密码管理</div>
+            </a>
+        </div>
+    </section>
+
+    <!-- ==================== 公告 / 通知 ==================== -->
+    <section class="wrap portal-columns">
+        <div class="panel">
+            <div class="sec-head">
+                <h2><i></i>医院公告</h2>
+                <span class="sec-sub">共 <b th:text="${#lists.size(announcements)}">0</b> 条</span>
+            </div>
+            <ul class="news-list">
+                <li th:each="a, s : ${announcements}" th:if="${s.index < 5}">
+                    <span class="nt" th:text="${a.title}">公告标题</span>
+                    <span class="nd" th:text="${#temporals.format(a.createTime, 'MM-dd')}">00-00</span>
+                </li>
+            </ul>
+            <div class="empty" th:if="${#lists.isEmpty(announcements)}">暂无公告</div>
+        </div>
+
+        <div class="panel">
+            <div class="sec-head">
+                <h2><i></i>我的通知</h2>
+                <a class="more" th:href="@{/patient/notifications}">全部 ›</a>
+            </div>
+            <ul class="news-list">
+                <li th:each="n, s : ${recentNotices}" th:if="${s.index < 5}">
+                    <span class="nt" th:text="${n.title}">通知标题</span>
+                    <span class="nd" th:text="${#temporals.format(n.createTime, 'MM-dd')}">00-00</span>
+                </li>
+            </ul>
+            <div class="empty" th:if="${#lists.isEmpty(recentNotices)}">暂无通知</div>
+        </div>
+    </section>
+
+    <!-- ==================== 常挂号医生 / 科室导航 ==================== -->
+    <section class="wrap portal-columns">
+        <div class="panel">
+            <div class="sec-head">
+                <h2><i></i>常挂号医生</h2>
+                <span class="sec-sub">按历史挂号次数排序</span>
+            </div>
+            <div class="fav-row" th:each="f : ${frequentDoctors}">
+                <div class="fav-avatar" th:text="${f.doctorName.substring(0,1)}">医</div>
+                <div class="fav-info">
+                    <div class="n" th:text="${f.doctorName} + ' ' + ${f.title}">医生</div>
+                    <div class="s" th:text="${f.deptName} + ' · 擅长 ' + ${f.goodAt}">科室</div>
+                </div>
+                <div class="fav-right">
+                    <span class="badge info" th:text="'已挂 ' + ${f.regCount} + ' 次'">0</span>
+                    <a class="btn sm ghost" th:href="@{/patient/doctor/{id}(id=${f.doctorId})}">再次挂号</a>
+                </div>
+            </div>
+            <div class="empty" th:if="${#lists.isEmpty(frequentDoctors)}">
+                还没有挂号记录，<a th:href="@{/patient/booking}" style="color:var(--primary)">去挂号</a>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="sec-head">
+                <h2><i></i>科室导航</h2>
+                <a class="more" th:href="@{/patient/doctors}">全部医生 ›</a>
+            </div>
+            <div class="dept-grid">
+                <a class="dept" th:each="d : ${departments}"
+                   th:href="@{/patient/doctors(deptId=${d.deptId})}">
+                    <div class="dn" th:text="${d.deptName}">科室</div>
+                    <div class="dc" th:text="${d.doctorCount} + ' 位医生'">0 位医生</div>
+                </a>
+            </div>
+            <div class="empty" th:if="${#lists.isEmpty(departments)}">暂未配置科室</div>
+        </div>
+    </section>
+
+    <!-- ==================== 医生介绍 ==================== -->
+    <section class="wrap portal-block">
+        <div class="sec-head">
+            <h2><i></i>医生介绍</h2>
+            <a class="more" th:href="@{/patient/doctors}">全部 ›</a>
+        </div>
+        <div class="doc-grid">
+            <a class="doc" th:each="d : ${hotDoctors}" th:href="@{/patient/doctor/{id}(id=${d.id})}">
+                <div class="doc-top">
+                    <div class="avatar" th:text="${d.doctorName.substring(0,1)}">医</div>
+                    <div>
+                        <div class="name" th:text="${d.doctorName}">医生</div>
+                        <div class="meta" th:text="${d.deptName} + ' · ' + ${d.title}">科室</div>
+                    </div>
+                </div>
+                <div class="doc-tags"><span th:text="${d.goodAt}">擅长</span></div>
+                <div class="doc-foot">
+                    <span class="stars">★</span>
+                    <span th:text="${#numbers.formatDecimal(d.avgRating,1,1)} + ' · ' + ${d.reviewCount} + ' 条评价'">0.0</span>
+                </div>
+            </a>
+        </div>
+        <div class="empty" th:if="${#lists.isEmpty(hotDoctors)}">暂无可预约医生</div>
+    </section>
+
+    <!-- ==================== 页脚 ==================== -->
+    <footer class="portal-footer">
+        <div class="wrap foot-cols">
+            <div class="fcol">
+                <div class="fname" th:text="${hospitalName}">仁和医院</div>
+                <div th:text="${hospitalAddress}">医院地址</div>
+            </div>
+            <div class="fcol">
+                <div class="ftitle">咨询与预约</div>
+                <div th:text="${servicePhone}">电话</div>
+            </div>
+            <div class="fcol">
+                <div class="ftitle">门诊时间</div>
+                <div>上午 08:00 - 12:00 · 下午 13:30 - 17:30</div>
+            </div>
+            <div class="fcol">
+                <div class="ftitle">就诊提醒</div>
+                <div>请提前 15 分钟到院签到，并携带有效证件</div>
+            </div>
+        </div>
+        <div class="wrap copy">教学演示系统 · 数据仅供课程展示</div>
+    </footer>
+
 </div>
 </body>
 </html>

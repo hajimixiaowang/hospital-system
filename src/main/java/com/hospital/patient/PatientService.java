@@ -5,8 +5,6 @@ import com.hospital.announcement.Announcement;
 import com.hospital.announcement.AnnouncementMapper;
 import com.hospital.common.BizException;
 import com.hospital.common.PasswordUtil;
-import com.hospital.favorite.Favorite;
-import com.hospital.favorite.FavoriteMapper;
 import com.hospital.registration.Registration;
 import com.hospital.registration.RegistrationMapper;
 import com.hospital.review.Review;
@@ -22,15 +20,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 患者端业务聚合：医生浏览、评价、收藏、公告、个人资料与改密。
- * （挂号/支付/就诊仍在各自模块，本类只做患者侧的新增功能）
+ * 患者端业务聚合：医生浏览、评价、公告、个人资料与改密。
+ * （挂号/支付/就诊仍在各自模块；「常挂号医生」的统计在 RegistrationService）
  */
 @Service
 public class PatientService {
 
     private final DoctorQueryMapper doctorQueryMapper;
     private final ReviewMapper reviewMapper;
-    private final FavoriteMapper favoriteMapper;
     private final AnnouncementMapper announcementMapper;
     private final UserMapper userMapper;
     private final RegistrationMapper registrationMapper;
@@ -38,14 +35,12 @@ public class PatientService {
 
     public PatientService(DoctorQueryMapper doctorQueryMapper,
                           ReviewMapper reviewMapper,
-                          FavoriteMapper favoriteMapper,
                           AnnouncementMapper announcementMapper,
                           UserMapper userMapper,
                           RegistrationMapper registrationMapper,
                           VisitRecordMapper visitRecordMapper) {
         this.doctorQueryMapper = doctorQueryMapper;
         this.reviewMapper = reviewMapper;
-        this.favoriteMapper = favoriteMapper;
         this.announcementMapper = announcementMapper;
         this.userMapper = userMapper;
         this.registrationMapper = registrationMapper;
@@ -75,29 +70,8 @@ public class PatientService {
     }
 
     // ===== 收藏 =====
-
-    public boolean isFavorited(Long patientId, Long doctorId) {
-        return favoriteMapper.find(patientId, doctorId) != null;
-    }
-
-    @Transactional
-    public boolean toggleFavorite(Long patientId, Long doctorId) {
-        Favorite f = favoriteMapper.find(patientId, doctorId);
-        if (f != null) {
-            favoriteMapper.deleteById(f.getId());
-            return false;
-        }
-        Favorite nf = new Favorite();
-        nf.setPatientId(patientId);
-        nf.setDoctorId(doctorId);
-        nf.setCreateTime(java.time.LocalDateTime.now());
-        favoriteMapper.insert(nf);
-        return true;
-    }
-
-    public List<Map<String, Object>> listFavorites(Long patientId) {
-        return favoriteMapper.listByPatient(patientId);
-    }
+    // 收藏功能已下线：首页「常挂号医生」改由挂号记录自动统计，
+    // 见 RegistrationService#listFrequentDoctors（favorite 表保留但不再读写）
 
     // ===== 公告 =====
 

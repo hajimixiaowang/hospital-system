@@ -17,13 +17,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import javax.servlet.http.HttpSession;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * 患者端 —— 负责人：刘嘉钊
- * 首页/挂号/支付/评价/收藏/医生浏览/公告/个人中心
+ * 首页/挂号/支付/评价/常挂号医生/医生浏览/公告/个人中心
  */
 @Controller
 public class PatientController {
@@ -62,16 +64,57 @@ public class PatientController {
         long toPay = myRegs.stream().filter(r -> Registration.STATUS_BOOKED.equals(r.getStatus())).count();
         long visited = myRegs.stream().filter(r -> Registration.STATUS_VISITED.equals(r.getStatus())).count();
 
+        // 科室导航：按科室聚合医生数量（沿用医生列表的科室顺序）
+        List<Map<String, Object>> doctors = patientService.listDoctors();
+        Map<Long, Map<String, Object>> deptMap = new LinkedHashMap<>();
+        for (Map<String, Object> d : doctors) {
+            Long deptId = toLong(d.get("deptId"));
+            Map<String, Object> dept = deptMap.get(deptId);
+            if (dept == null) {
+                dept = new HashMap<>();
+                dept.put("deptId", deptId);
+                dept.put("deptName", d.get("deptName"));
+                dept.put("doctorCount", 0);
+                deptMap.put(deptId, dept);
+            }
+            dept.put("doctorCount", toInt(dept.get("doctorCount")) + 1);
+        }
+
+        // 医生介绍：按评价数、评分排序取前 8 位
+        List<Map<String, Object>> hotDoctors = new ArrayList<>(doctors);
+        hotDoctors.sort((a, b) -> {
+            int byCount = Integer.compare(toInt(b.get("reviewCount")), toInt(a.get("reviewCount")));
+            return byCount != 0 ? byCount
+                    : Double.compare(toDouble(b.get("avgRating")), toDouble(a.get("avgRating")));
+        });
+        if (hotDoctors.size() > 8) {
+            hotDoctors = new ArrayList<>(hotDoctors.subList(0, 8));
+        }
+
         model.addAttribute("user", u);
         model.addAttribute("announcements", patientService.listAnnouncements());
         model.addAttribute("unreadCount", notificationService.unreadCount(u.getId()));
         model.addAttribute("regCount", myRegs.size());
         model.addAttribute("toPay", toPay);
         model.addAttribute("visited", visited);
-        model.addAttribute("favCount", patientService.listFavorites(u.getId()).size());
+        // 常挂号医生：按该患者的历史挂号次数自动统计（前 5 位），不再读收藏表
+        model.addAttribute("frequentDoctors", registrationService.listFrequentDoctors(u.getId(), 5));
+        model.addAttribute("departments", new ArrayList<>(deptMap.values()));
+        model.addAttribute("hotDoctors", hotDoctors);
         model.addAttribute("recentNotices", notificationService.listByUser(u.getId()));
-        model.addAttribute("favorites", patientService.listFavorites(u.getId()));
         return "patient/index";
+    }
+
+    private static Long toLong(Object value) {
+        return value == null ? null : Long.valueOf(value.toString());
+    }
+
+    private static int toInt(Object value) {
+        return value == null ? 0 : Integer.parseInt(value.toString());
+    }
+
+    private static double toDouble(Object value) {
+        return value == null ? 0D : Double.parseDouble(value.toString());
     }
 
     // ===== 医生浏览 =====
@@ -86,7 +129,6 @@ public class PatientController {
         }
         model.addAttribute("user", u);
         model.addAttribute("doctors", doctors);
-        model.addAttribute("favSet", favoriteSet(u.getId()));
         return "patient/doctors";
     }
 
@@ -137,15 +179,7 @@ public class PatientController {
         model.addAttribute("feePreview", feePreview);
         model.addAttribute("reviews", patientService.doctorReviews(id));
         model.addAttribute("rating", patientService.doctorRating(id));
-        model.addAttribute("favorited", patientService.isFavorited(u.getId(), id));
         return "patient/doctor-detail";
-    }
-
-    @PostMapping("/patient/favorite/{doctorId}")
-    public String toggleFavorite(@PathVariable Long doctorId, HttpSession session) {
-        User u = user(session);
-        patientService.toggleFavorite(u.getId(), doctorId);
-        return "redirect:/patient/doctor/" + doctorId;
     }
 
     // ===== 挂号 / 支付 / 取消 =====
@@ -248,14 +282,8 @@ public class PatientController {
         notificationService.markRead(id, user(session).getId());
         return "redirect:/patient/notifications";
     }
-
-    @GetMapping("/patient/favorites")
-    public String favorites(HttpSession session, Model model) {
-        User u = user(session);
-        model.addAttribute("user", u);
-        model.addAttribute("favorites", patientService.listFavorites(u.getId()));
-        return "patient/favorites";
-    }
+    // 原「我的收藏」页面已下线（模板 patient/favorites.html 已注释）：
+    // 首页的「常挂号医生」改为由挂号记录自动统计，见 RegistrationService#listFrequentDoctors
 
     // ===== 个人中心 =====
 
@@ -279,13 +307,5 @@ public class PatientController {
                                  @RequestParam String newPwd, HttpSession session) {
         patientService.changePassword(user(session), oldPwd, newPwd);
         return "redirect:/logout";
-    }
-
-    private java.util.Set<Long> favoriteSet(Long patientId) {
-        java.util.Set<Long> set = new java.util.HashSet<>();
-        for (Map<String, Object> f : patientService.listFavorites(patientId)) {
-            set.add(Long.valueOf(f.get("doctorId").toString()));
-        }
-        return set;
     }
 }

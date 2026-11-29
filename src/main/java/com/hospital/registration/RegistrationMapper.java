@@ -23,6 +23,23 @@ public interface RegistrationMapper extends BaseMapper<Registration> {
             "ORDER BY r.create_time DESC")
     List<RegistrationView> listByPatient(@Param("patientId") Long patientId);
 
+    /**
+     * 患者端：常挂号医生（按该患者有效挂号次数降序统计，次数相同按最近挂号时间）
+     * 已取消的挂号单不计入统计；favorite 表已废弃，改为按业务数据自动推导。
+     */
+    @Select("SELECT d.id AS doctorId, u.real_name AS doctorName, d.title, dept.name AS deptName, " +
+            "d.good_at AS goodAt, COUNT(*) AS regCount, MAX(r.create_time) AS lastTime " +
+            "FROM registration r " +
+            "JOIN schedule s ON r.schedule_id = s.id " +
+            "JOIN doctor d ON s.doctor_id = d.id " +
+            "JOIN user u ON d.user_id = u.id " +
+            "JOIN department dept ON d.dept_id = dept.id " +
+            "WHERE r.patient_id = #{patientId} AND r.status <> 'CANCELLED' " +
+            "GROUP BY d.id, u.real_name, d.title, dept.name, d.good_at " +
+            "ORDER BY regCount DESC, lastTime DESC LIMIT #{limit}")
+    List<java.util.Map<String, Object>> listFrequentDoctors(@Param("patientId") Long patientId,
+                                                           @Param("limit") int limit);
+
     /** 医生端：某医生名下的预约列表，急诊置顶 */
     @Select("SELECT r.id, r.patient_id AS patientId, r.reg_no AS regNo, r.reg_type AS regType, r.fee, r.status, r.create_time AS createTime, " +
             "s.work_date AS workDate, s.time_slot AS timeSlot, s.source_no AS sourceNo, " +

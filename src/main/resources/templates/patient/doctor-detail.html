@@ -25,10 +25,6 @@
                             <span th:text="' · ' + ${rating.cnt} + ' 条评价'"></span>
                         </div>
                     </div>
-                    <form method="post" th:action="@{/patient/favorite/{id}(id=${doctor.id})}">
-                        <button class="btn" th:classappend="${favorited} ? 'ghost' : ''" type="submit"
-                                th:text="${favorited} ? '★ 已收藏' : '☆ 收藏医生'"></button>
-                    </form>
                 </div>
             </div>
 
