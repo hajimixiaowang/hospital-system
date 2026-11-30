@@ -4,6 +4,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -55,9 +56,16 @@ public interface DoctorQueryMapper {
             "(SELECT COUNT(*) FROM doctor) AS totalDoctors")
     Map<String, Object> dashboardOverview();
 
-    @Select("SELECT DATE(create_time) AS day, COUNT(*) AS cnt " +
+    @Select("SELECT DATE_FORMAT(create_time, '%Y-%m-%d') AS day, COUNT(*) AS cnt " +
             "FROM registration " +
             "WHERE create_time >= DATE_SUB(CURRENT_DATE(), INTERVAL 6 DAY) " +
-            "GROUP BY DATE(create_time) ORDER BY day")
+            "GROUP BY DATE_FORMAT(create_time, '%Y-%m-%d') ORDER BY day")
     List<Map<String, Object>> regTrend7Days();
+
+    /** 看板折线图：按任意日期区间统计每日挂号量 */
+    @Select("SELECT DATE_FORMAT(create_time, '%Y-%m-%d') AS day, COUNT(*) AS cnt " +
+            "FROM registration " +
+            "WHERE DATE(create_time) BETWEEN #{start} AND #{end} " +
+            "GROUP BY DATE_FORMAT(create_time, '%Y-%m-%d') ORDER BY day")
+    List<Map<String, Object>> regTrendBetween(@Param("start") LocalDate start, @Param("end") LocalDate end);
 }

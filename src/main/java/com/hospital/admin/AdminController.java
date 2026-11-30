@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** 管理端 —— 负责人：冯冠丰：数据看板、科室医生排班公告患者管理、订单、知识库、系统设置 */
 @Controller
@@ -60,6 +61,35 @@ public class AdminController {
         model.addAttribute("trend", adminService.regTrend7Days());
         model.addAttribute("deptStats", adminService.countDeptStats());
         return "admin/dashboard";
+    }
+
+    /** 看板折线图按区间取数：7d / 30d / 自定义 start-end */
+    @GetMapping("/admin/trend")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public List<Map<String, Object>> trendData(
+            @RequestParam(value = "range", required = false, defaultValue = "7d") String range,
+            @RequestParam(value = "start", required = false) String start,
+            @RequestParam(value = "end", required = false) String end) {
+        if ("custom".equals(range)) {
+            if (start == null || start.trim().isEmpty()
+                    || end == null || end.trim().isEmpty()) {
+                return new ArrayList<>();
+            }
+            try {
+                LocalDate from = LocalDate.parse(start.trim());
+                LocalDate to = LocalDate.parse(end.trim());
+                if (from.isAfter(to)) {
+                    LocalDate tmp = from;
+                    from = to;
+                    to = tmp;
+                }
+                return adminService.regTrend(from, to);
+            } catch (DateTimeParseException e) {
+                return new ArrayList<>();
+            }
+        }
+        int days = "30d".equals(range) ? 30 : 7;
+        return adminService.regTrend(days);
     }
 
     // ===== 科室管理 =====

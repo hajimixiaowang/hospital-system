@@ -39,7 +39,7 @@
                             <td th:text="${r.patientName}"></td>
                             <td th:text="${T(com.hospital.util.SlotText).slot(r.timeSlot)}"></td>
                             <td th:text="'¥' + ${r.fee}"></td>
-                            <td><a class="btn sm ghost" th:href="@{/doctor/patient/records/{pid}(pid=${r.patientId})}">查看病历</a></td>
+                            <td><a class="btn sm ghost" th:href="@{/doctor/patient/{pid}/records(pid=${r.patientId})}">查看病历</a></td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(todayRegs)}"><td colspan="5" style="color:var(--text-muted)">今天暂无已完成接诊</td></tr>
                         </tbody>

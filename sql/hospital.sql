@@ -177,14 +177,13 @@ CREATE TABLE setting (
 -- 账号：
 --   管理员 admin / admin123
 --   医生   zhangwei(内科·主任医师张伟) / lisi(外科·副主任医师李强) / wangfang(儿科·主治医师王芳)
---          / jiuzhen(急诊·主治医师陈急)，密码均为 123456
+--          / chenji(急诊·主治医师陈急)，密码均为 123456
 --   患者   p1(普通) / p2(医保) / p3(学生)，密码 123456
 INSERT INTO user (id, username, password, real_name, phone, role, patient_type, status) VALUES
 (1, 'admin',     '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', '系统管理员', '13800000000', 'ADMIN',    NULL, 'ACTIVE'),
 (2, 'zhangwei',  '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', '张伟', '13811112222', 'DOCTOR', NULL, 'ACTIVE'),
 (3, 'lisi',      '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', '李强', '13833334444', 'DOCTOR', NULL, 'ACTIVE'),
 (4, 'wangfang',  '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', '王芳', '13855556666', 'DOCTOR', NULL, 'ACTIVE'),
-(5, 'jiuzhen',   '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', '陈急', '13877778888', 'DOCTOR', NULL, 'ACTIVE'),
 (6, 'p1',        '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', '赵小明', '13900000001', 'PATIENT', 'NORMAL', 'ACTIVE'),
 (7, 'p2',        '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', '钱医保', '13900000002', 'PATIENT', 'INSURANCE', 'ACTIVE'),
 (8, 'p3',        '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', '孙学生', '13900000003', 'PATIENT', 'STUDENT', 'ACTIVE');
@@ -234,8 +233,8 @@ INSERT INTO knowledge (keywords, answer, category) VALUES
 
 -- 系统设置种子
 INSERT INTO setting (setting_key, setting_value, remark) VALUES
-('hospital_name', '仁和医院', '医院名称（显示在页面品牌区）'),
-('service_phone', '080-1234-5678', '客服电话'),
+('hospital_name', '人民医院', '医院名称（显示在页面品牌区）'),
+('service_phone', '020-1234-5678', '客服电话'),
 ('reg_advance_days', '7', '可提前预约天数'),
 ('hospital_address', '健康路1号（门诊楼）', '医院地址');
 

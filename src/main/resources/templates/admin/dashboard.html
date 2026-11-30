@@ -6,52 +6,539 @@
     <aside th:replace="fragments :: admin-sidebar('dashboard')"></aside>
     <div class="main">
         <header th:replace="fragments :: topbar('运营数据看板', ${user})"></header>
-        <div class="content">
+        <div class="content dash-page">
 
-            <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
-                <div class="stat"><div class="icon blue">📅</div>
-                    <div><div class="num" th:text="${overview.todayRegs}">0</div><div class="label">今日挂号</div></div></div>
-                <div class="stat"><div class="icon green">📋</div>
-                    <div><div class="num" th:text="${overview.totalRegs}">0</div><div class="label">累计挂号</div></div></div>
-                <div class="stat"><div class="icon amber">💰</div>
-                    <div><div class="num" th:text="'¥' + ${overview.totalIncome}">0</div><div class="label">挂号总收入</div></div></div>
-                <div class="stat"><div class="icon red">👥</div>
-                    <div><div class="num" th:text="${overview.totalPatients}">0</div><div class="label">患者总数</div></div></div>
-                <div class="stat"><div class="icon blue">👨‍⚕️</div>
-                    <div><div class="num" th:text="${overview.totalDoctors}">0</div><div class="label">医生总数</div></div></div>
+            <div class="dash-head">
+                <div>
+                    <div class="dash-eyebrow">HOSPITAL ANALYTICS</div>
+                    <h1>运营数据看板</h1>
+                    <p>实时掌握挂号、接诊与收入表现</p>
+                </div>
+                <div class="dash-date">
+                    <span class="dash-date-dot"></span>
+                    <span th:text="${#temporals.format(#temporals.createNow(), 'yyyy年MM月dd日')}"></span>
+                    <span class="dash-date-sep"></span>
+                    <span>数据实时更新</span>
+                </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:20px">
-                <div class="card" style="margin-bottom:0">
-                    <div class="card-head"><h2>📈 近 7 日挂号趋势</h2></div>
-                    <div class="chart">
-                        <div class="bar-col" th:each="t : ${trend}">
-                            <div class="bar-val" th:text="${t.cnt}"></div>
-                            <div class="bar" th:style="'height:' + (${t.cnt} * 18) + 'px'"></div>
-                            <div class="bar-label" th:text="${#strings.substring(t.day.toString(), 5)}"></div>
+            <div class="stat-grid dash-stats">
+                <div class="stat dash-stat">
+                    <div class="ds-top"><span class="ds-icon blue">📅</span><span class="ds-tag">今日</span></div>
+                    <div class="ds-num" th:text="${overview.todayRegs}">0</div>
+                    <div class="ds-label">今日挂号</div>
+                </div>
+                <div class="stat dash-stat">
+                    <div class="ds-top"><span class="ds-icon teal">📋</span><span class="ds-tag">累计</span></div>
+                    <div class="ds-num" th:text="${overview.totalRegs}">0</div>
+                    <div class="ds-label">累计挂号</div>
+                </div>
+                <div class="stat dash-stat">
+                    <div class="ds-top"><span class="ds-icon amber">💰</span><span class="ds-tag">已支付</span></div>
+                    <div class="ds-num" th:text="'¥' + ${overview.totalIncome}">0</div>
+                    <div class="ds-label">挂号总收入</div>
+                </div>
+                <div class="stat dash-stat">
+                    <div class="ds-top"><span class="ds-icon rose">👥</span><span class="ds-tag">在册</span></div>
+                    <div class="ds-num" th:text="${overview.totalPatients}">0</div>
+                    <div class="ds-label">患者总数</div>
+                </div>
+                <div class="stat dash-stat">
+                    <div class="ds-top"><span class="ds-icon violet">👨‍⚕️</span><span class="ds-tag">在岗</span></div>
+                    <div class="ds-num" th:text="${overview.totalDoctors}">0</div>
+                    <div class="ds-label">医生总数</div>
+                </div>
+            </div>
+
+            <div class="dash-grid">
+                <section class="card chart-card">
+                    <div class="card-head trend-head">
+                        <div>
+                            <h2>📈 挂号趋势</h2>
+                            <p class="card-sub" id="trendSubtitle">近 7 日 · 每日新增挂号量变化</p>
+                        </div>
+                        <div class="trend-tools">
+                            <div class="range-switch" id="rangeSwitch">
+                                <button type="button" class="range-btn active" data-range="7d">近7天</button>
+                                <button type="button" class="range-btn" data-range="30d">近1月</button>
+                                <button type="button" class="range-btn" data-range="custom">自定义</button>
+                            </div>
+                            <span class="chart-chip" id="trendTotalChip">— 单</span>
                         </div>
                     </div>
-                </div>
-                <div class="card" style="margin-bottom:0">
-                    <div class="card-head"><h2>🏥 科室挂号统计</h2></div>
-                    <div class="table-wrap">
-                        <table>
-                            <thead><tr><th>科室</th><th>挂号量</th><th>就诊量</th><th>收入</th></tr></thead>
-                            <tbody>
-                            <tr th:each="s : ${deptStats}">
-                                <td th:text="${s.deptName}"></td>
-                                <td th:text="${s.regCount}"></td>
-                                <td th:text="${s.visitedCount}"></td>
-                                <td th:text="'¥' + ${s.totalFee}"></td>
-                            </tr>
-                            </tbody>
-                        </table>
+                    <div class="range-custom" id="rangeCustom" hidden>
+                        <input type="date" id="rangeStart" aria-label="开始日期">
+                        <span class="range-sep">至</span>
+                        <input type="date" id="rangeEnd" aria-label="结束日期">
+                        <button type="button" class="btn sm" id="rangeApply">应用</button>
                     </div>
-                </div>
+                    <div class="line-chart" id="lineChart">
+                        <svg id="trendSvg" viewBox="0 0 720 260" preserveAspectRatio="none"
+                             role="img" aria-label="近 7 日挂号趋势折线图"></svg>
+                        <div class="chart-tooltip" id="trendTooltip" hidden></div>
+                        <div class="chart-empty" id="trendEmpty" hidden>暂无挂号数据</div>
+                    </div>
+                </section>
+
+                <section class="card chart-card">
+                    <div class="card-head">
+                        <div>
+                            <h2>🥧 科室挂号占比</h2>
+                            <p class="card-sub">按挂号量统计</p>
+                        </div>
+                    </div>
+                    <div class="donut-wrap">
+                        <div class="donut-chart">
+                            <svg id="donutSvg" viewBox="0 0 220 220" role="img" aria-label="科室挂号占比环形图"></svg>
+                            <div class="donut-center">
+                                <div class="dc-num" id="donutTotal">0</div>
+                                <div class="dc-label" id="donutLabel">总挂号量</div>
+                            </div>
+                        </div>
+                        <ul class="donut-legend" id="donutLegend"></ul>
+                    </div>
+                </section>
             </div>
+
+            <section class="card detail-card">
+                <div class="card-head">
+                    <div>
+                        <h2>🏥 科室运营明细</h2>
+                        <p class="card-sub">挂号、就诊与收入一览</p>
+                    </div>
+                    <span class="chart-chip soft">共 <span id="deptCount">0</span> 个科室</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="dash-table">
+                        <thead>
+                        <tr>
+                            <th>科室</th>
+                            <th>挂号量</th>
+                            <th>挂号占比</th>
+                            <th>就诊量</th>
+                            <th>就诊率</th>
+                            <th>挂号收入</th>
+                        </tr>
+                        </thead>
+                        <tbody id="deptTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="table-empty" id="deptEmpty" hidden>暂无科室数据</div>
+            </section>
 
         </div>
     </div>
 </div>
+
+<script th:inline="javascript">
+    let trendData = /*[[${trend}]]*/ [];
+    const deptData = /*[[${deptStats}]]*/ [];
+
+    (function () {
+        const colors = ['#0d9488', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1'];
+        const NS = 'http://www.w3.org/2000/svg';
+        const byId = (id) => document.getElementById(id);
+
+        function num(v) {
+            const n = Number(v);
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        function fmt(n) {
+            return n.toLocaleString('zh-CN');
+        }
+
+        function money(n) {
+            return '¥' + n.toLocaleString('zh-CN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function shortDay(day) {
+            if (!day) return '';
+            const s = String(day);
+            return s.length >= 10 ? s.slice(5) : s;
+        }
+
+        function svgEl(tag, attrs) {
+            const e = document.createElementNS(NS, tag);
+            Object.keys(attrs || {}).forEach(function (k) {
+                e.setAttribute(k, attrs[k]);
+            });
+            return e;
+        }
+
+        function bindTip(target, tip, container, title, value) {
+            function show(e) {
+                tip.textContent = '';
+                const t = document.createElement('div');
+                t.className = 'tt-title';
+                t.textContent = title;
+                const v = document.createElement('div');
+                v.className = 'tt-value';
+                v.textContent = value;
+                tip.appendChild(t);
+                tip.appendChild(v);
+                tip.hidden = false;
+
+                const box = container.getBoundingClientRect();
+                const point = (e && e.clientX != null)
+                    ? e
+                    : { clientX: target.getBoundingClientRect().left + target.getBoundingClientRect().width / 2,
+                        clientY: target.getBoundingClientRect().top };
+                let x = point.clientX - box.left + 12;
+                let y = point.clientY - box.top - tip.offsetHeight - 10;
+                if (x + tip.offsetWidth > box.width - 8) x = point.clientX - box.left - tip.offsetWidth - 12;
+                if (x < 8) x = 8;
+                if (y < 8) y = 8;
+                tip.style.left = x + 'px';
+                tip.style.top = y + 'px';
+            }
+            function hide() { tip.hidden = true; }
+            target.addEventListener('mouseenter', show);
+            target.addEventListener('mousemove', show);
+            target.addEventListener('mouseleave', hide);
+            target.addEventListener('focus', show);
+            target.addEventListener('blur', hide);
+        }
+
+        function renderTrend() {
+            const svg = byId('trendSvg');
+            const empty = byId('trendEmpty');
+            const tip = byId('trendTooltip');
+            const container = byId('lineChart');
+            svg.textContent = '';
+            tip.hidden = true;
+            empty.textContent = '暂无挂号数据';
+            const data = (trendData || []).map(function (d) {
+                return { label: shortDay(d.day), value: num(d.cnt) };
+            });
+            const total = data.reduce(function (s, d) { return s + d.value; }, 0);
+            byId('trendTotalChip').textContent = fmt(total) + ' 单';
+
+            if (!data.length) {
+                empty.hidden = false;
+                return;
+            }
+            empty.hidden = true;
+
+            const W = 720, H = 260;
+            const pad = { l: 46, r: 18, t: 18, b: 36 };
+            const pw = W - pad.l - pad.r;
+            const ph = H - pad.t - pad.b;
+            const baseline = pad.t + ph;
+            const rawMax = Math.max.apply(null, data.map(function (d) { return d.value; }).concat([1]));
+            const niceMax = Math.max(5, Math.ceil(rawMax / 5) * 5);
+
+            const pts = data.map(function (d, i) {
+                return {
+                    x: data.length === 1 ? pad.l + pw / 2 : pad.l + i * pw / (data.length - 1),
+                    y: baseline - (d.value / niceMax) * ph,
+                    label: d.label,
+                    value: d.value
+                };
+            });
+
+            const defs = svgEl('defs');
+            const grad = svgEl('linearGradient', { id: 'trendArea', x1: '0', y1: '0', x2: '0', y2: '1' });
+            grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#14b8a6', 'stop-opacity': '.28' }));
+            grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#14b8a6', 'stop-opacity': '0' }));
+            defs.appendChild(grad);
+            svg.appendChild(defs);
+
+            for (let i = 0; i <= 4; i++) {
+                const y = pad.t + ph * i / 4;
+                svg.appendChild(svgEl('line', {
+                    x1: pad.l, y1: y, x2: W - pad.r, y2: y, 'class': 'grid-line'
+                }));
+                const label = svgEl('text', {
+                    x: pad.l - 10, y: y + 4, 'class': 'axis-label', 'text-anchor': 'end'
+                });
+                label.textContent = Math.round(niceMax * (4 - i) / 4);
+                svg.appendChild(label);
+            }
+
+            let line = 'M ' + pts[0].x + ' ' + pts[0].y;
+            for (let i = 1; i < pts.length; i++) {
+                const prev = pts[i - 1];
+                const cur = pts[i];
+                const cx = (prev.x + cur.x) / 2;
+                line += ' C ' + cx + ' ' + prev.y + ', ' + cx + ' ' + cur.y + ', ' + cur.x + ' ' + cur.y;
+            }
+            const last = pts[pts.length - 1];
+            const area = line + ' L ' + last.x + ' ' + baseline + ' L ' + pts[0].x + ' ' + baseline + ' Z';
+
+            svg.appendChild(svgEl('path', { d: area, fill: 'url(#trendArea)', stroke: 'none' }));
+            svg.appendChild(svgEl('path', {
+                d: line, fill: 'none', stroke: '#0d9488', 'stroke-width': '3',
+                'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'class': 'trend-line'
+            }));
+
+            pts.forEach(function (p) {
+                const dot = svgEl('circle', {
+                    cx: p.x, cy: p.y, r: 5, 'class': 'trend-dot', tabindex: 0
+                });
+                bindTip(dot, tip, container, p.label, fmt(p.value) + ' 单');
+                svg.appendChild(dot);
+
+                const label = svgEl('text', {
+                    x: p.x, y: H - 10, 'class': 'axis-label', 'text-anchor': 'middle'
+                });
+                label.textContent = p.label;
+                svg.appendChild(label);
+            });
+        }
+
+        function polar(cx, cy, r, angle) {
+            return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+        }
+
+        function arcPath(cx, cy, outer, inner, start, end) {
+            const large = end - start > Math.PI ? 1 : 0;
+            const p1 = polar(cx, cy, outer, start);
+            const p2 = polar(cx, cy, outer, end);
+            const p3 = polar(cx, cy, inner, end);
+            const p4 = polar(cx, cy, inner, start);
+            return 'M ' + p1.x + ' ' + p1.y +
+                ' A ' + outer + ' ' + outer + ' 0 ' + large + ' 1 ' + p2.x + ' ' + p2.y +
+                ' L ' + p3.x + ' ' + p3.y +
+                ' A ' + inner + ' ' + inner + ' 0 ' + large + ' 0 ' + p4.x + ' ' + p4.y + ' Z';
+        }
+
+        function renderDonut() {
+            const svg = byId('donutSvg');
+            const legend = byId('donutLegend');
+            const centerNum = byId('donutTotal');
+            const centerLabel = byId('donutLabel');
+            const rows = deptData || [];
+            const data = rows.map(function (d) {
+                return { name: String(d.deptName || '未知科室'), value: num(d.regCount) };
+            }).filter(function (d) { return d.value > 0; });
+            const total = data.reduce(function (s, d) { return s + d.value; }, 0);
+
+            byId('deptCount').textContent = rows.length;
+            centerNum.textContent = fmt(total);
+            centerLabel.textContent = '总挂号量';
+
+            if (!data.length) {
+                svg.appendChild(svgEl('circle', {
+                    cx: 110, cy: 110, r: 73, fill: 'none', stroke: '#eef4f2', 'stroke-width': 30
+                }));
+                return;
+            }
+
+            const slices = [];
+            const items = [];
+            let start = -Math.PI / 2;
+
+            data.forEach(function (d, i) {
+                const sweep = d.value / total * Math.PI * 2;
+                const end = start + sweep - (sweep >= Math.PI * 2 ? 0.0001 : 0);
+                const color = colors[i % colors.length];
+                const path = svgEl('path', {
+                    d: arcPath(110, 110, 88, 58, start, end),
+                    fill: color, 'class': 'donut-slice'
+                });
+                svg.appendChild(path);
+                slices.push(path);
+                start += sweep;
+
+                const pct = d.value / total * 100;
+                const li = document.createElement('li');
+                li.className = 'legend-item';
+
+                const dot = document.createElement('span');
+                dot.className = 'legend-dot';
+                dot.style.background = color;
+
+                const name = document.createElement('span');
+                name.className = 'legend-name';
+                name.textContent = d.name;
+
+                const val = document.createElement('span');
+                val.className = 'legend-val';
+                val.textContent = fmt(d.value) + ' · ' + pct.toFixed(1) + '%';
+
+                const bar = document.createElement('span');
+                bar.className = 'legend-bar';
+                const fill = document.createElement('i');
+                fill.style.width = pct + '%';
+                fill.style.background = color;
+                bar.appendChild(fill);
+
+                li.appendChild(dot);
+                li.appendChild(name);
+                li.appendChild(val);
+                li.appendChild(bar);
+
+                function highlight() {
+                    slices.forEach(function (p, j) { p.style.opacity = j === i ? 1 : 0.28; });
+                    items.forEach(function (el, j) { el.classList.toggle('active', j === i); });
+                    centerNum.textContent = fmt(d.value);
+                    centerLabel.textContent = d.name;
+                }
+                function reset() {
+                    slices.forEach(function (p) { p.style.opacity = 1; });
+                    items.forEach(function (el) { el.classList.remove('active'); });
+                    centerNum.textContent = fmt(total);
+                    centerLabel.textContent = '总挂号量';
+                }
+
+                path.addEventListener('mouseenter', highlight);
+                path.addEventListener('mouseleave', reset);
+                li.addEventListener('mouseenter', highlight);
+                li.addEventListener('mouseleave', reset);
+
+                legend.appendChild(li);
+                items.push(li);
+            });
+        }
+
+        function renderTable() {
+            const tbody = byId('deptTableBody');
+            const rows = deptData || [];
+            const total = rows.reduce(function (s, d) { return s + num(d.regCount); }, 0);
+
+            if (!rows.length) {
+                byId('deptEmpty').hidden = false;
+                return;
+            }
+
+            rows.forEach(function (d, i) {
+                const reg = num(d.regCount);
+                const visited = num(d.visitedCount);
+                const fee = num(d.totalFee);
+                const share = total ? reg / total * 100 : 0;
+                const rate = reg ? visited / reg * 100 : 0;
+                const color = colors[i % colors.length];
+
+                const tr = document.createElement('tr');
+
+                function cell(cls, text) {
+                    const td = document.createElement('td');
+                    if (cls) td.className = cls;
+                    td.textContent = text;
+                    return td;
+                }
+
+                tr.appendChild(cell('dept-name', String(d.deptName || '未知科室')));
+                tr.appendChild(cell('num-cell', fmt(reg)));
+
+                const shareTd = document.createElement('td');
+                const shareBar = document.createElement('span');
+                shareBar.className = 'share-bar';
+                const shareFill = document.createElement('i');
+                shareFill.style.width = share + '%';
+                shareFill.style.background = color;
+                shareBar.appendChild(shareFill);
+                const shareText = document.createElement('span');
+                shareText.textContent = share.toFixed(1) + '%';
+                shareTd.appendChild(shareBar);
+                shareTd.appendChild(shareText);
+                tr.appendChild(shareTd);
+
+                tr.appendChild(cell('num-cell', fmt(visited)));
+
+                const rateTd = document.createElement('td');
+                const rateBar = document.createElement('span');
+                rateBar.className = 'rate-bar';
+                const rateFill = document.createElement('i');
+                rateFill.style.width = rate + '%';
+                rateBar.appendChild(rateFill);
+                const rateText = document.createElement('span');
+                rateText.textContent = rate.toFixed(1) + '%';
+                rateTd.appendChild(rateBar);
+                rateTd.appendChild(rateText);
+                tr.appendChild(rateTd);
+
+                tr.appendChild(cell('money-cell', money(fee)));
+                tbody.appendChild(tr);
+            });
+        }
+
+        function isoDate(d) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return y + '-' + m + '-' + day;
+        }
+
+        async function loadTrend(range, start, end) {
+            const params = new URLSearchParams();
+            params.set('range', range);
+            if (range === 'custom') {
+                params.set('start', start);
+                params.set('end', end);
+            }
+            try {
+                const resp = await fetch('/admin/trend?' + params.toString(), {
+                    credentials: 'same-origin'
+                });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                trendData = await resp.json();
+                renderTrend();
+            } catch (e) {
+                const empty = byId('trendEmpty');
+                empty.textContent = '趋势数据加载失败，请重试';
+                empty.hidden = false;
+            }
+        }
+
+        function bindRangeControls() {
+            const switchBox = byId('rangeSwitch');
+            const customForm = byId('rangeCustom');
+            const startInput = byId('rangeStart');
+            const endInput = byId('rangeEnd');
+            const applyBtn = byId('rangeApply');
+
+            switchBox.addEventListener('click', function (e) {
+                const btn = e.target.closest('.range-btn');
+                if (!btn) return;
+                const range = btn.dataset.range;
+                document.querySelectorAll('.range-btn').forEach(function (b) {
+                    b.classList.toggle('active', b === btn);
+                });
+
+                if (range === 'custom') {
+                    customForm.hidden = false;
+                    if (!startInput.value || !endInput.value) {
+                        const today = new Date();
+                        const from = new Date(today);
+                        from.setDate(from.getDate() - 29);
+                        startInput.value = isoDate(from);
+                        endInput.value = isoDate(today);
+                    }
+                    return;
+                }
+
+                customForm.hidden = true;
+                byId('trendSubtitle').textContent =
+                    (range === '30d' ? '近 1 月' : '近 7 日') + ' · 每日新增挂号量变化';
+                loadTrend(range);
+            });
+
+            applyBtn.addEventListener('click', function () {
+                const s = startInput.value;
+                const e = endInput.value;
+                if (!s || !e) {
+                    alert('请选择开始和结束日期');
+                    return;
+                }
+                if (s > e) {
+                    alert('开始日期不能晚于结束日期');
+                    return;
+                }
+                byId('trendSubtitle').textContent = s + ' ~ ' + e + ' · 每日新增挂号量变化';
+                loadTrend('custom', s, e);
+            });
+        }
+
+        bindRangeControls();
+        renderTrend();
+        renderDonut();
+        renderTable();
+    })();
+</script>
 </body>
 </html>

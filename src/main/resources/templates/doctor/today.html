@@ -35,7 +35,7 @@
                             <td>
                                 <a class="btn sm" th:href="@{/doctor/visit/{id}(id=${r.id})}"
                                    th:if="${r.status=='BOOKED' or r.status=='PAID'}">接诊</a>
-                                <a class="btn sm ghost" th:href="@{/doctor/patient/records/{pid}(pid=${r.patientId})}">病历</a>
+                                <a class="btn sm ghost" th:href="@{/doctor/patient/{pid}/records(pid=${r.patientId})}">病历</a>
                             </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(todayRegs)}"><td colspan="9" style="color:var(--text-muted)"

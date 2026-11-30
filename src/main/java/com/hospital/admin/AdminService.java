@@ -24,7 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -222,7 +224,40 @@ public class AdminService {
 
     /** 近7日挂号趋势 */
     public List<Map<String, Object>> regTrend7Days() {
-        return doctorQueryMapper.regTrend7Days();
+        return regTrend(7);
+    }
+
+    /** 近 N 日挂号趋势（看板快捷区间） */
+    public List<Map<String, Object>> regTrend(int days) {
+        LocalDate end = LocalDate.now();
+        int safeDays = days > 0 ? days : 7;
+        return regTrend(end.minusDays(safeDays - 1L), end);
+    }
+
+    /** 任意日期区间挂号趋势（看板自定义区间）：补齐没有挂号记录的日期为 0 */
+    public List<Map<String, Object>> regTrend(LocalDate start, LocalDate end) {
+        List<Map<String, Object>> rows = doctorQueryMapper.regTrendBetween(start, end);
+        Map<String, Object> countByDay = new LinkedHashMap<>();
+        for (Map<String, Object> row : rows) {
+            Object day = row.get("day");
+            Object cnt = row.get("cnt");
+            if (day != null) {
+                countByDay.put(String.valueOf(day), cnt == null ? 0L : cnt);
+            }
+        }
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        LocalDate cursor = start;
+        while (!cursor.isAfter(end)) {
+            String key = cursor.toString();
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("day", key);
+            Object cnt = countByDay.get(key);
+            item.put("cnt", cnt == null ? 0L : cnt);
+            result.add(item);
+            cursor = cursor.plusDays(1);
+        }
+        return result;
     }
 
     // ===== 公告管理 =====
