@@ -2,11 +2,13 @@ package com.hospital.schedule;
 
 import com.hospital.admin.Doctor;
 import com.hospital.admin.DoctorMapper;
-import com.hospital.admin.AdminService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 号源服务 —— 负责人：冯冠丰
@@ -26,8 +28,11 @@ public class ScheduleService {
 
     /**
      * 按排班计划批量放号。
-     * 1. SchedulePlan.expand() 展开日期 x 时段明细
-     * 2. 每条明细通过单例 NumberSourceGenerator 生成全局唯一编号
+     * 1. 同一医生同一天同一时段已有号源则跳过（防止刷新页面/重复提交造成重复号源）
+     * 2. SchedulePlan.expand() 展开日期 x 时段明细
+     * 3. 每条明细通过单例 NumberSourceGenerator 生成全局唯一编号（重启后从库中续接序号）
+     *
+     * @return 实际新增的号源条数
      */
     @Transactional
     public int generateSchedules(SchedulePlan plan) {
@@ -37,11 +42,21 @@ public class ScheduleService {
         }
         List<Schedule> details = plan.expand();
         NumberSourceGenerator generator = NumberSourceGenerator.getInstance();
+        Set<LocalDate> seeded = new HashSet<>();
+        int inserted = 0;
         for (Schedule s : details) {
+            if (scheduleMapper.countSameSlot(s.getDoctorId(), s.getWorkDate(), s.getTimeSlot()) > 0) {
+                continue;
+            }
+            if (seeded.add(s.getWorkDate())) {
+                generator.ensureSequence(s.getWorkDate(), doctor.getDeptId(),
+                        scheduleMapper.maxSourceSeq(generator.prefix(s.getWorkDate(), doctor.getDeptId())));
+            }
             s.setSourceNo(generator.nextSourceNo(s.getWorkDate(), doctor.getDeptId()));
             scheduleMapper.insert(s);
+            inserted++;
         }
-        return details.size();
+        return inserted;
     }
 
     /** 患者端：可预约号源（含医生、科室信息） */

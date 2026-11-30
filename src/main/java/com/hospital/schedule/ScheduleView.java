@@ -21,4 +21,5 @@ public class ScheduleView {
     private String title;         // 医生职称
     private BigDecimal baseFee;   // 科室基础挂号费（计费策略输入）
     private BigDecimal titleFee;  // 职称附加费（计费策略输入）
+    private String regType;       // 由号源推导的挂号类型（非数据库字段，页面展示用）
 }

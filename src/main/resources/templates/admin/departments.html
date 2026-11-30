@@ -8,16 +8,20 @@
         <header th:replace="fragments :: topbar('科室管理', ${user})"></header>
         <div class="content">
             <div class="card">
-                <div class="card-head"><h2>➕ 新增科室</h2></div>
+                <div class="card-head">
+                    <h2 th:text="${editing != null} ? '✏️ 编辑科室' : '➕ 新增科室'">新增科室</h2>
+                    <a class="btn sm ghost" th:if="${editing != null}" th:href="@{/admin/departments}">取消编辑</a>
+                </div>
+                <div class="msg" th:if="${msg}" th:text="${msg}"></div>
                 <form method="post" th:action="@{/admin/dept/save}" class="form-grid" style="align-items:end">
-                    <input type="hidden" name="id" value="">
+                    <input type="hidden" name="id" th:value="${editing?.id}">
                     <div class="form-row" style="margin:0"><label>科室名称</label>
-                        <input type="text" name="name" placeholder="如 眼科" required></div>
+                        <input type="text" name="name" th:value="${editing?.name}" placeholder="如 眼科" required></div>
                     <div class="form-row" style="margin:0"><label>基础挂号费（元）</label>
-                        <input type="text" name="baseFee" placeholder="如 10.00" required></div>
+                        <input type="text" name="baseFee" th:value="${editing?.baseFee}" placeholder="如 10.00" required></div>
                     <div class="form-row" style="margin:0"><label>简介</label>
-                        <input type="text" name="intro" placeholder="选填"></div>
-                    <button class="btn" type="submit">新增科室</button>
+                        <input type="text" name="intro" th:value="${editing?.intro}" placeholder="选填"></div>
+                    <button class="btn" type="submit" th:text="${editing != null} ? '保存修改' : '新增科室'">新增科室</button>
                 </form>
             </div>
 
@@ -32,7 +36,8 @@
                             <td th:text="'¥' + ${d.baseFee}"></td>
                             <td th:text="${d.intro} ?: '—'"></td>
                             <td>
-                                <form method="post" th:action="@{/admin/dept/del/{id}(id=${d.id})}">
+                                <a class="btn sm ghost" th:href="@{/admin/departments(editId=${d.id})}">编辑</a>
+                                <form method="post" th:action="@{/admin/dept/del/{id}(id=${d.id})}" style="display:inline">
                                     <button class="btn danger sm" type="submit"
                                             th:onclick="return confirm('确认删除该科室？')">删除</button>
                                 </form>

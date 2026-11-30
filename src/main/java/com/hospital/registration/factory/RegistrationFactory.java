@@ -76,4 +76,9 @@ public abstract class RegistrationFactory {
 
     /** 产品说明，页面下拉框用 */
     public abstract String describe();
+
+    /** 该类型的计费下限：下单与页面预览共用，保证"看到的价格 = 实收价格" */
+    public BigDecimal minFee() {
+        return createProduct().minFee();
+    }
 }

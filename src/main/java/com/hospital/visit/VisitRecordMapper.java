@@ -14,7 +14,8 @@ public interface VisitRecordMapper extends BaseMapper<VisitRecord> {
     VisitRecord findByRegistrationId(@Param("registrationId") Long registrationId);
 
     /** 患者端：我的就诊记录（已完成的） */
-    @Select("SELECT vr.registration_id AS registrationId, vr.diagnosis, vr.prescription, " +
+    @Select("SELECT vr.registration_id AS registrationId, COALESCE(vr.diagnosis,'') AS diagnosis, " +
+            "COALESCE(vr.prescription,'') AS prescription, " +
             "vr.finish_time AS finishTime, r.reg_no AS regNo, r.fee, " +
             "s.work_date AS workDate, s.time_slot AS timeSlot, " +
             "u.real_name AS doctorName, dept.name AS deptName " +
@@ -29,7 +30,8 @@ public interface VisitRecordMapper extends BaseMapper<VisitRecord> {
     List<java.util.Map<String, Object>> listFinishedByPatient(@Param("patientId") Long patientId);
 
     /** 医生端：我的接诊记录（进行中的，就诊操作台跳转用） */
-    @Select("SELECT vr.registration_id AS registrationId, vr.diagnosis, r.reg_no AS regNo, " +
+    @Select("SELECT vr.registration_id AS registrationId, COALESCE(vr.diagnosis,'') AS diagnosis, " +
+            "r.reg_no AS regNo, " +
             "r.reg_type AS regType, r.status, u.real_name AS patientName, s.time_slot AS timeSlot " +
             "FROM visit_record vr " +
             "JOIN registration r ON vr.registration_id = r.id " +

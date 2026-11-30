@@ -54,6 +54,21 @@ public interface RegistrationMapper extends BaseMapper<Registration> {
             "ORDER BY CASE WHEN r.reg_type = 'EMERGENCY' THEN 0 ELSE 1 END, r.create_time")
     List<RegistrationView> listTodayByDoctorUser(@Param("doctorUserId") Long doctorUserId);
 
+    /** 医生端：指定日期的预约列表（未来号源可提前接诊），急诊置顶 */
+    @Select("SELECT r.id, r.patient_id AS patientId, r.reg_no AS regNo, r.reg_type AS regType, r.fee, r.status, r.create_time AS createTime, " +
+            "s.work_date AS workDate, s.time_slot AS timeSlot, s.source_no AS sourceNo, " +
+            "u.real_name AS patientName, u.phone AS patientPhone, u.patient_type AS patientType, " +
+            "dept.name AS deptName, d.title " +
+            "FROM registration r " +
+            "JOIN schedule s ON r.schedule_id = s.id " +
+            "JOIN doctor d ON s.doctor_id = d.id " +
+            "JOIN user u ON r.patient_id = u.id " +
+            "JOIN department dept ON d.dept_id = dept.id " +
+            "WHERE d.user_id = #{doctorUserId} AND s.work_date = #{workDate} " +
+            "ORDER BY CASE WHEN r.reg_type = 'EMERGENCY' THEN 0 ELSE 1 END, r.create_time")
+    List<RegistrationView> listByDoctorUserOnDate(@Param("doctorUserId") Long doctorUserId,
+                                                  @Param("workDate") java.time.LocalDate workDate);
+
     /** 单条详情联查（就诊操作台用） */
     @Select("SELECT r.id, r.patient_id AS patientId, r.reg_no AS regNo, r.reg_type AS regType, r.fee, r.status, r.create_time AS createTime, " +
             "s.work_date AS workDate, s.time_slot AS timeSlot, s.source_no AS sourceNo, " +

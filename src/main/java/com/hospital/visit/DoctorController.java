@@ -61,21 +61,31 @@ public class DoctorController {
         return "doctor/index";
     }
 
-    /** 今日患者列表（从工作台拆出的独立页） */
+    /** 今日患者列表（可按日期查看，未来号源也能提前接诊） */
     @GetMapping("/doctor/today")
-    public String today(HttpSession session, Model model) {
+    public String today(@RequestParam(required = false) String date, HttpSession session, Model model) {
         User user = (User) session.getAttribute("loginUser");
+        java.time.LocalDate day = java.time.LocalDate.now();
+        if (date != null && !date.trim().isEmpty()) {
+            try {
+                day = java.time.LocalDate.parse(date.trim());
+            } catch (java.time.format.DateTimeParseException ignore) {
+                // 日期格式不合法时退回今天，避免整页 500
+            }
+        }
         model.addAttribute("user", user);
-        model.addAttribute("todayRegs", visitService.listTodayByDoctorUser(user.getId()));
+        model.addAttribute("day", day);
+        model.addAttribute("todayRegs", visitService.listByDoctorUserOnDate(user.getId(), day));
         return "doctor/today";
     }
 
-    /** 接诊管理：进行中 + 已完成 */
+    /** 接诊管理：进行中 + 今日已完成 */
     @GetMapping("/doctor/consult")
     public String consult(HttpSession session, Model model) {
         User user = (User) session.getAttribute("loginUser");
         model.addAttribute("user", user);
         model.addAttribute("ongoing", visitService.listOngoingByDoctorUser(user.getId()));
+        model.addAttribute("todayRegs", visitService.listTodayByDoctorUser(user.getId()));
         return "doctor/consult";
     }
 
@@ -126,11 +136,12 @@ public class DoctorController {
     @GetMapping("/doctor/visit/{registrationId}")
     public String visitConsole(@PathVariable Long registrationId, HttpSession session, Model model) {
         User user = (User) session.getAttribute("loginUser");
-        Map<String, Object> console = visitService.loadConsole(registrationId);
+        Map<String, Object> console = visitService.loadConsole(registrationId, user.getId());
         RegistrationView reg = (RegistrationView) console.get("reg");
         if (reg == null) {
             throw new BizException("挂号单不存在");
         }
+        model.addAttribute("user", user);
         model.addAttribute("console", console);
         return "doctor/visit";
     }
@@ -153,7 +164,8 @@ public class DoctorController {
             return "redirect:/doctor/visit/" + registrationId;
         } catch (IllegalStateException | IllegalArgumentException e) {
             model.addAttribute("msg", e.getMessage());
-            model.addAttribute("console", visitService.loadConsole(registrationId));
+            model.addAttribute("user", user);
+            model.addAttribute("console", visitService.loadConsole(registrationId, user.getId()));
             return "doctor/visit";
         }
     }

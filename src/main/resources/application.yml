@@ -1,12 +1,16 @@
 server:
   port: 8080
+  servlet:
+    session:
+      # 只用 Cookie 携带会话，避免首次登录跳转时 URL 上出现 ;jsessionid=xxx
+      tracking-modes: cookie
 
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/hospital?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
-    username: root
-    password: Gamemode1
+    url: ${DB_URL:jdbc:mysql://localhost:3306/hospital?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
   thymeleaf:
     cache: false
     encoding: UTF-8
@@ -17,12 +21,12 @@ spring:
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
+    # 查询结果映射为 Map 时也保留 NULL 列，避免模板取到不存在的 key 直接抛异常
+    call-setters-on-nulls: true
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
     db-config:
       id-type: auto
-      logic-delete-value: 1
-      logic-not-delete-value: 0
 
 logging:
   level:

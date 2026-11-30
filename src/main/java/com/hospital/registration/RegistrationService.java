@@ -1,6 +1,7 @@
 package com.hospital.registration;
 
 import com.hospital.common.BizException;
+import com.hospital.admin.Doctor;
 import com.hospital.notify.EventType;
 import com.hospital.notify.RegistrationEventPublisher;
 import com.hospital.payment.PaymentService;
@@ -53,17 +54,10 @@ public class RegistrationService {
         this.paymentService = paymentService;
     }
 
-    /** 患者挂号：工厂造单 -> 落库 -> 发布 BOOKED 事件 */
+    /** 患者挂号：查重 -> 工厂造单 -> 落库 -> 发布 BOOKED 事件 */
     @Transactional
-    public Registration book(User patient, ScheduleView scheduleView, String regType) {
-        RegistrationFactory factory = factories.get(regType);
-        if (factory == null) {
-            throw new BizException("不支持的挂号类型：" + regType);
-        }
-        // 工厂方法模板流程内部完成：乐观占号 + 策略算费 + 组装
-        Registration reg = factory.create(patient.getId(), scheduleView,
-                feeCalculator, patient.getPatientType());
-        // 防重复挂号：同一患者同一号源只允许挂一个号
+    public Registration book(User patient, ScheduleView scheduleView) {
+        // 防重复挂号：同一患者同一号源只允许挂一个号（放在扣号之前，避免白扣一次号源）
         Long dup = registrationMapper.selectCount(
                 new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Registration>()
                         .eq("patient_id", patient.getId())
@@ -72,11 +66,35 @@ public class RegistrationService {
         if (dup > 0) {
             throw new BizException("您已预约该号源，请勿重复挂号");
         }
+
+        String regType = resolveRegType(scheduleView);
+        RegistrationFactory factory = factories.get(regType);
+        if (factory == null) {
+            throw new BizException("不支持的挂号类型：" + regType);
+        }
+        // 工厂方法模板流程内部完成：乐观占号 + 策略算费 + 组装
+        Registration reg = factory.create(patient.getId(), scheduleView,
+                feeCalculator, patient.getPatientType());
         registrationMapper.insert(reg);
 
         // 观察者模式接入点：业务只广播"已预约"，谁关心、发几条，业务代码不感知
         eventPublisher.publish(EventType.BOOKED, buildView(reg, scheduleView, patient));
         return reg;
+    }
+
+    /**
+     * 挂号类型由号源本身决定，患者不可自选（否则可挂"普通"少付专家费、或任意号挂"急诊"插队）：
+     * 急诊科的号 -> 急诊；主任/副主任医师 -> 专家；其余 -> 普通。
+     */
+    public String resolveRegType(ScheduleView scheduleView) {
+        if (scheduleView.getDeptName() != null && scheduleView.getDeptName().contains("急诊")) {
+            return Registration.TYPE_EMERGENCY;
+        }
+        if (Doctor.TITLE_CHIEF.equals(scheduleView.getTitle())
+                || Doctor.TITLE_DEPUTY_CHIEF.equals(scheduleView.getTitle())) {
+            return Registration.TYPE_EXPERT;
+        }
+        return Registration.TYPE_NORMAL;
     }
 
     /** 患者取消预约：回滚号源 + 已支付则退款 + 广播 CANCELLED */
@@ -100,14 +118,19 @@ public class RegistrationService {
         eventPublisher.publish(EventType.CANCELLED, view);
     }
 
-    /** 页面实时预览某号源该患者的应付费用 */
+    /** 页面实时预览某号源该患者的应付费用（与下单口径一致：套用产品费用下限） */
     public BigDecimal previewFee(User patient, ScheduleView scheduleView) {
         FeeContext ctx = new FeeContext();
         ctx.setBaseFee(scheduleView.getBaseFee());
         ctx.setTitleFee(scheduleView.getTitleFee());
         ctx.setTimeSlot(scheduleView.getTimeSlot());
         ctx.setPatientType(patient.getPatientType());
-        return feeCalculator.calcFee(ctx);
+        BigDecimal fee = feeCalculator.calcFee(ctx);
+        RegistrationFactory factory = factories.get(resolveRegType(scheduleView));
+        if (factory != null && fee.compareTo(factory.minFee()) < 0) {
+            fee = factory.minFee();
+        }
+        return fee;
     }
 
     private RegistrationView buildView(Registration reg, ScheduleView sv, User patient) {

@@ -21,12 +21,16 @@ public class SettingService {
         return settingMapper.selectList(null);
     }
 
-    /** 取单项设置值（不存在返回默认值） */
+    /** 取单项设置值（不存在或值为空返回默认值） */
     public String get(String key, String defaultValue) {
         List<Setting> all = settingMapper.selectList(
                 new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Setting>()
                         .eq("setting_key", key));
-        return all.isEmpty() ? defaultValue : all.get(0).getSettingValue();
+        if (all.isEmpty() || all.get(0).getSettingValue() == null
+                || all.get(0).getSettingValue().trim().isEmpty()) {
+            return defaultValue;
+        }
+        return all.get(0).getSettingValue();
     }
 
     /** 批量保存（页面提交 key=value 的表单） */

@@ -6,6 +6,8 @@ import com.hospital.common.BizException;
 import com.hospital.common.PasswordUtil;
 import com.hospital.knowledge.Knowledge;
 import com.hospital.knowledge.KnowledgeMapper;
+import com.hospital.notify.EventType;
+import com.hospital.notify.RegistrationEventPublisher;
 import com.hospital.payment.Payment;
 import com.hospital.payment.PaymentMapper;
 import com.hospital.registration.Registration;
@@ -22,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -42,12 +45,14 @@ public class AdminService {
     private final RegistrationMapper registrationMapper;
     private final PaymentMapper paymentMapper;
     private final KnowledgeMapper knowledgeMapper;
+    private final RegistrationEventPublisher eventPublisher;
 
     public AdminService(DepartmentMapper departmentMapper, DoctorMapper doctorMapper,
                         UserMapper userMapper, ScheduleService scheduleService,
                         ScheduleMapper scheduleMapper, AnnouncementMapper announcementMapper,
                         DoctorQueryMapper doctorQueryMapper, RegistrationMapper registrationMapper,
-                        PaymentMapper paymentMapper, KnowledgeMapper knowledgeMapper) {
+                        PaymentMapper paymentMapper, KnowledgeMapper knowledgeMapper,
+                        RegistrationEventPublisher eventPublisher) {
         this.departmentMapper = departmentMapper;
         this.doctorMapper = doctorMapper;
         this.userMapper = userMapper;
@@ -58,14 +63,34 @@ public class AdminService {
         this.registrationMapper = registrationMapper;
         this.paymentMapper = paymentMapper;
         this.knowledgeMapper = knowledgeMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     public List<Department> listDepartments() {
         return departmentMapper.selectList(null);
     }
 
+    public Department getDepartment(Long id) {
+        return id == null ? null : departmentMapper.selectById(id);
+    }
+
     public List<Map<String, Object>> listDoctorViews() {
         return doctorMapper.listDoctorViews();
+    }
+
+    /** 医生编辑表单回显：医生档案 + 对应账号 */
+    public Map<String, Object> getDoctorForEdit(Long id) {
+        if (id == null) {
+            return null;
+        }
+        Doctor doctor = doctorMapper.selectById(id);
+        if (doctor == null) {
+            return null;
+        }
+        Map<String, Object> map = new HashMap<>();
+        map.put("doctor", doctor);
+        map.put("user", userMapper.selectById(doctor.getUserId()));
+        return map;
     }
 
     public void saveDepartment(Long id, String name, BigDecimal baseFee, String intro) {
@@ -75,11 +100,16 @@ public class AdminService {
         if (baseFee == null || baseFee.compareTo(BigDecimal.ZERO) < 0) {
             throw new BizException("基础挂号费不合法");
         }
+        if (departmentMapper.selectCount(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Department>()
+                .eq("name", name.trim())
+                .ne(id != null, "id", id)) > 0) {
+            throw new BizException("科室名称已存在");
+        }
         Department dept = (id == null) ? new Department() : departmentMapper.selectById(id);
         if (dept == null) {
             throw new BizException("科室不存在");
         }
-        dept.setName(name);
+        dept.setName(name.trim());
         dept.setBaseFee(baseFee);
         dept.setIntro(intro);
         if (id == null) {
@@ -89,37 +119,64 @@ public class AdminService {
         }
     }
 
-    /** 新增医生：同时创建登录账号（初始密码 123456）与医生档案 */
+    /** 新增 / 编辑医生：新增时同时创建登录账号（初始密码 123456），编辑只改档案与姓名电话 */
     @Transactional
-    public void saveDoctor(String username, String realName, Long deptId,
+    public void saveDoctor(Long id, String username, String realName, Long deptId,
                            String title, BigDecimal titleFee, String phone,
                            String intro, String goodAt) {
-        if (username == null || username.trim().isEmpty()) {
-            throw new BizException("医生登录名不能为空");
+        if (realName == null || realName.trim().isEmpty()) {
+            throw new BizException("医生姓名不能为空");
         }
         if (deptId == null || departmentMapper.selectById(deptId) == null) {
             throw new BizException("请选择有效科室");
         }
-        if (userMapper.selectCount(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<User>()
-                .eq("username", username)) > 0) {
-            throw new BizException("登录名已存在");
+        if (titleFee != null && titleFee.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BizException("职称附加费不合法");
         }
-        User user = new User();
-        user.setUsername(username);
-        user.setPassword(PasswordUtil.sha256("123456"));
-        user.setRealName(realName);
-        user.setPhone(phone);
-        user.setRole(User.ROLE_DOCTOR);
-        userMapper.insert(user);
+        if (id == null) {
+            if (username == null || username.trim().isEmpty()) {
+                throw new BizException("医生登录名不能为空");
+            }
+            if (userMapper.selectCount(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<User>()
+                    .eq("username", username.trim())) > 0) {
+                throw new BizException("登录名已存在");
+            }
+            User user = new User();
+            user.setUsername(username.trim());
+            user.setPassword(PasswordUtil.sha256("123456"));
+            user.setRealName(realName.trim());
+            user.setPhone(phone);
+            user.setRole(User.ROLE_DOCTOR);
+            userMapper.insert(user);
 
-        Doctor doctor = new Doctor();
-        doctor.setUserId(user.getId());
+            Doctor doctor = new Doctor();
+            doctor.setUserId(user.getId());
+            doctor.setDeptId(deptId);
+            doctor.setTitle(title);
+            doctor.setTitleFee(titleFee == null ? BigDecimal.ZERO : titleFee);
+            doctor.setIntro(intro);
+            doctor.setGoodAt(goodAt);
+            doctorMapper.insert(doctor);
+            return;
+        }
+        // 编辑：登录名（账号）不允许改，其余信息可维护
+        Doctor doctor = doctorMapper.selectById(id);
+        if (doctor == null) {
+            throw new BizException("医生不存在");
+        }
         doctor.setDeptId(deptId);
         doctor.setTitle(title);
         doctor.setTitleFee(titleFee == null ? BigDecimal.ZERO : titleFee);
         doctor.setIntro(intro);
         doctor.setGoodAt(goodAt);
-        doctorMapper.insert(doctor);
+        doctorMapper.updateById(doctor);
+
+        User user = userMapper.selectById(doctor.getUserId());
+        if (user != null) {
+            user.setRealName(realName.trim());
+            user.setPhone(phone);
+            userMapper.updateById(user);
+        }
     }
 
     /**
@@ -216,6 +273,12 @@ public class AdminService {
     }
 
     public void deleteSchedule(Long id) {
+        Long used = registrationMapper.selectCount(
+                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Registration>()
+                        .eq("schedule_id", id));
+        if (used != null && used > 0) {
+            throw new BizException("该号源已有挂号记录，不能直接删除；如需停诊请将该号源状态改为关闭");
+        }
         scheduleMapper.deleteById(id);
     }
 
@@ -244,6 +307,11 @@ public class AdminService {
             p.setStatus(Payment.STATUS_REFUNDED);
             paymentMapper.updateById(p);
         }
+        // 与患者自助取消保持一致：广播 CANCELLED，让站内信/短信渠道都能通知到患者
+        RegistrationView view = registrationMapper.findViewById(registrationId);
+        if (view != null) {
+            eventPublisher.publish(EventType.CANCELLED, view);
+        }
     }
 
     // ===== 知识库管理 =====
@@ -258,19 +326,23 @@ public class AdminService {
                 || answer == null || answer.trim().isEmpty()) {
             throw new BizException("关键词与回答不能为空");
         }
-        Knowledge k = (id == null) ? new Knowledge()
-                : knowledgeMapper.selectById(id);
-        if (k == null) {
+        Knowledge k;
+        if (id == null) {
             k = new Knowledge();
+            k.setCreateTime(java.time.LocalDateTime.now());
+        } else {
+            k = knowledgeMapper.selectById(id);
+            if (k == null) {
+                throw new BizException("知识条目不存在，可能已被删除");
+            }
         }
         k.setKeywords(keywords);
         k.setAnswer(answer);
         k.setCategory(category == null || category.isEmpty() ? "通用" : category);
-        k.setCreateTime(java.time.LocalDateTime.now());
         if (id == null) {
             knowledgeMapper.insert(k);
         } else {
-            knowledgeMapper.updateById(k);
+            knowledgeMapper.updateById(k);   // 编辑不覆盖创建时间，避免列表排序错乱
         }
     }
 

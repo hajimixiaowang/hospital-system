@@ -45,11 +45,29 @@ public class NumberSourceGenerator {
      * 例：NS20260101-01-0007
      */
     public String nextSourceNo(LocalDate workDate, Long deptId) {
-        String date = workDate.toString().replace("-", "");
-        String key = date + "-" + deptId;
-        // ConcurrentHashMap 原子自增，同一 key 并发分配也不重号
-        int seq = sequence.merge(key, 1, Integer::sum);
-        return String.format("NS%s-%02d-%04d", date, deptId, seq);
+        return String.format("%s%04d", prefix(workDate, deptId),
+                sequence.merge(sequenceKey(workDate, deptId), 1, Integer::sum));
+    }
+
+    /** 编号前缀：NS20260101-01- */
+    public String prefix(LocalDate workDate, Long deptId) {
+        return String.format("NS%s-%02d-", workDate.toString().replace("-", ""), deptId);
+    }
+
+    /**
+     * 进程启动后从数据库续接序号：
+     * 内存序号重启会清零，若直接从头编号会撞 schedule.source_no 唯一索引，放号直接失败。
+     * 放号前先查库里该前缀已用的最大序号，把它抬到内存序号段上，避免重号。
+     */
+    public void ensureSequence(LocalDate workDate, Long deptId, int existingMaxSeq) {
+        if (existingMaxSeq <= 0) {
+            return;
+        }
+        sequence.merge(sequenceKey(workDate, deptId), existingMaxSeq, Math::max);
+    }
+
+    private String sequenceKey(LocalDate workDate, Long deptId) {
+        return workDate.toString().replace("-", "") + "-" + deptId;
     }
 
     /** 仅供单元测试观察内部序号段 */

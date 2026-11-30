@@ -33,23 +33,24 @@ public interface DoctorQueryMapper {
             "WHERE d.id = #{id}")
     Map<String, Object> findPublicDoctor(@Param("id") Long id);
 
-    /** 医生端：今日接诊统计 */
-    /** 医生端：今日接诊统计 */
+    /** 医生端：今日接诊统计（收入只算实际已支付的记录） */
     @Select("SELECT " +
             "(SELECT COUNT(*) FROM visit_record vr JOIN doctor d2 ON vr.doctor_id = d2.id " +
             "   WHERE d2.user_id = #{doctorUserId} AND DATE(vr.finish_time) = CURRENT_DATE()) AS visitedToday, " +
             "(SELECT COUNT(*) FROM registration r JOIN schedule s ON r.schedule_id = s.id " +
             "   JOIN doctor d3 ON s.doctor_id = d3.id " +
             "   WHERE d3.user_id = #{doctorUserId} AND s.work_date = CURRENT_DATE() AND r.status IN ('BOOKED','PAID')) AS waitingToday, " +
-            "(SELECT COALESCE(SUM(r.fee),0) FROM registration r JOIN schedule s ON r.schedule_id = s.id " +
+            "(SELECT COALESCE(SUM(p.amount),0) FROM payment p " +
+            "   JOIN registration r ON p.registration_id = r.id " +
+            "   JOIN schedule s ON r.schedule_id = s.id " +
             "   JOIN doctor d4 ON s.doctor_id = d4.id " +
-            "   WHERE d4.user_id = #{doctorUserId} AND r.status IN ('PAID','VISITED')) AS incomeTotal")
+            "   WHERE d4.user_id = #{doctorUserId} AND p.status = 'PAID') AS incomeTotal")
     Map<String, Object> doctorTodayStats(@Param("doctorUserId") Long doctorUserId);
 
     @Select("SELECT " +
             "(SELECT COUNT(*) FROM registration WHERE DATE(create_time) = CURRENT_DATE()) AS todayRegs, " +
             "(SELECT COUNT(*) FROM registration) AS totalRegs, " +
-            "(SELECT COALESCE(SUM(fee),0) FROM registration WHERE status IN ('PAID','VISITED')) AS totalIncome, " +
+            "(SELECT COALESCE(SUM(amount),0) FROM payment WHERE status = 'PAID') AS totalIncome, " +
             "(SELECT COUNT(*) FROM user WHERE role = 'PATIENT') AS totalPatients, " +
             "(SELECT COUNT(*) FROM doctor) AS totalDoctors")
     Map<String, Object> dashboardOverview();

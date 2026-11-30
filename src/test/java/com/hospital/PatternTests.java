@@ -123,10 +123,14 @@ class PatternTests {
 
     @Test
     void 链式构建排班计划_3天2时段跳过周末_展开数量正确() {
-        // 2026-11-09(周一)~2026-11-11(周三)，3 个工作日 x 2 时段 = 6 条号源
+        // 取"下一个周一"起的 3 个工作日，避免写死日期后随时间推移变成过去日期导致用例失效
+        LocalDate monday = LocalDate.now().with(java.time.DayOfWeek.MONDAY);
+        if (!monday.isAfter(LocalDate.now())) {
+            monday = monday.plusWeeks(1);
+        }
         SchedulePlan plan = new SchedulePlan.Builder()
                 .doctor(1L)
-                .dateRange(LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 11))
+                .dateRange(monday, monday.plusDays(2))
                 .addTimeSlot(Schedule.SLOT_MORNING)
                 .addTimeSlot(Schedule.SLOT_AFTERNOON)
                 .countPerSlot(20)

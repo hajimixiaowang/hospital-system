@@ -30,15 +30,16 @@ public interface DoctorMapper extends BaseMapper<Doctor> {
             "ORDER BY s.work_date DESC, s.time_slot LIMIT 60")
     List<Map<String, Object>> listMySchedules(@Param("doctorId") Long doctorId);
 
-    /** 管理端统计：每科室挂号量 / 就诊量 / 挂号收入 */
+    /** 管理端统计：每科室挂号量 / 就诊量 / 挂号收入（收入只算实际已支付，不含取消与待支付） */
     @Select("SELECT dept.name AS deptName, " +
-            "       COUNT(r.id) AS regCount, " +
-            "       SUM(CASE WHEN r.status = 'VISITED' THEN 1 ELSE 0 END) AS visitedCount, " +
-            "       COALESCE(SUM(r.fee), 0) AS totalFee " +
+            "       COUNT(DISTINCT r.id) AS regCount, " +
+            "       COUNT(DISTINCT CASE WHEN r.status = 'VISITED' THEN r.id END) AS visitedCount, " +
+            "       COALESCE(SUM(CASE WHEN p.status = 'PAID' THEN p.amount ELSE 0 END), 0) AS totalFee " +
             "FROM department dept " +
             "LEFT JOIN doctor d ON d.dept_id = dept.id " +
             "LEFT JOIN schedule s ON s.doctor_id = d.id " +
             "LEFT JOIN registration r ON r.schedule_id = s.id " +
+            "LEFT JOIN payment p ON p.registration_id = r.id " +
             "GROUP BY dept.id, dept.name ORDER BY dept.id")
     List<Map<String, Object>> countDeptStats();
 }

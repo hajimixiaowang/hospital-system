@@ -36,7 +36,6 @@
                     <th:block th:each="s : ${console.steps}">
                         <div style="display:flex;align-items:center;gap:10px">
                             <div style="display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:20px;font-size:13px"
-                                 th:classappend="${T(com.hospital.util.SlotText).isDone(console.record, s.name())} ? '' : (${console.nextStep != null && console.nextStep.name()==s.name()} ? '' : '')"
                                  th:style="${T(com.hospital.util.SlotText).isDone(console.record, s.name())} ? 'background:var(--success-bg);color:#047857' : (${console.nextStep != null && console.nextStep.name()==s.name()} ? 'background:var(--primary);color:#fff' : 'background:#f1f5f9;color:var(--text-muted)')">
                                 <span th:text="${T(com.hospital.util.SlotText).isDone(console.record, s.name())} ? '✓' : (${console.nextStep != null && console.nextStep.name()==s.name()} ? '▶' : '○')"></span>
                                 <span th:text="${s.text}"></span>

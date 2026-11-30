@@ -26,15 +26,15 @@ public class LoginInterceptor implements HandlerInterceptor {
 
         User user = (User) loginUser;
         if (uri.startsWith("/admin") && !"ADMIN".equals(user.getRole())) {
-            response.sendError(403, "无权限访问管理员页面");
+            response.sendRedirect("/403");
             return false;
         }
         if (uri.startsWith("/doctor") && !"DOCTOR".equals(user.getRole())) {
-            response.sendError(403, "无权限访问医生页面");
+            response.sendRedirect("/403");
             return false;
         }
         if (uri.startsWith("/patient") && !"PATIENT".equals(user.getRole())) {
-            response.sendError(403, "无权限访问患者页面");
+            response.sendRedirect("/403");
             return false;
         }
         return true;

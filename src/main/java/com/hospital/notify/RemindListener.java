@@ -24,10 +24,13 @@ public class RemindListener implements RegistrationListener {
 
     private final NotificationService notificationService;
     private final RemindQueryMapper remindQueryMapper;
+    private final RegistrationEventPublisher eventPublisher;
 
-    public RemindListener(NotificationService notificationService, RemindQueryMapper remindQueryMapper) {
+    public RemindListener(NotificationService notificationService, RemindQueryMapper remindQueryMapper,
+                          RegistrationEventPublisher eventPublisher) {
         this.notificationService = notificationService;
         this.remindQueryMapper = remindQueryMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     @EventListener
@@ -59,19 +62,16 @@ public class RemindListener implements RegistrationListener {
         }
     }
 
-    /** 定时兜底：每天 08:00 为当天预约各发一条就诊提醒（幂等） */
+    /** 定时兜底：每天 08:00 为当天预约各发一条就诊提醒（幂等），走观察者链路保证各渠道都能收到 */
     @Scheduled(cron = "0 0 8 * * ?")
     public void dailyRemind() {
         int count = 0;
         for (RegistrationView r : remindQueryMapper.listTodayBooked()) {
-            boolean alreadySent = remindQueryMapper.existsRemindSent(r.getRegNo()) > 0;
-            if (!alreadySent) {
-                notificationService.insert(r.getPatientId(), EventType.REMIND.name(),
-                        "就诊提醒",
-                        String.format("提醒：您今天 %s 在 %s 有预约（单号 %s），请按时就诊。",
-                                slotText(r.getTimeSlot()), r.getDeptName(), r.getRegNo()));
-                count++;
+            if (remindQueryMapper.existsRemindSent(r.getRegNo()) > 0) {
+                continue;
             }
+            eventPublisher.publish(EventType.REMIND, r);
+            count++;
         }
         if (count > 0) {
             log.info("[定时任务] 今晨共补发 {} 条就诊提醒", count);

@@ -42,4 +42,20 @@ public interface ScheduleMapper extends BaseMapper<Schedule> {
 
     @Select("SELECT COALESCE(SUM(remain_count), 0) FROM schedule WHERE work_date >= CURRENT_DATE()")
     Long sumRemainTodayOn();
+
+    /** 号源归属的医生账号 id（接诊时的越权校验用） */
+    @Select("SELECT d.user_id FROM schedule s JOIN doctor d ON s.doctor_id = d.id WHERE s.id = #{scheduleId}")
+    Long findDoctorUserIdBySchedule(@Param("scheduleId") Long scheduleId);
+
+    /** 同一医生同一天同一时段是否已放过号（批量放号去重用） */
+    @Select("SELECT COUNT(*) FROM schedule WHERE doctor_id = #{doctorId} " +
+            "AND work_date = #{workDate} AND time_slot = #{timeSlot}")
+    int countSameSlot(@Param("doctorId") Long doctorId,
+                      @Param("workDate") LocalDate workDate,
+                      @Param("timeSlot") String timeSlot);
+
+    /** 该编号前缀下已分配的最大序号（重启后序号续接用，避免撞 source_no 唯一索引） */
+    @Select("SELECT COALESCE(MAX(CAST(SUBSTRING(s.source_no, -4) AS UNSIGNED)), 0) " +
+            "FROM schedule s WHERE s.source_no LIKE CONCAT(#{prefix}, '%')")
+    int maxSourceSeq(@Param("prefix") String prefix);
 }

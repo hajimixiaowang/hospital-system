@@ -21,6 +21,7 @@
                         <button class="btn sm" type="submit">筛选</button>
                     </form>
                 </div>
+                <div class="msg" th:if="${msg}" th:text="${msg}"></div>
                 <div class="table-wrap">
                     <table>
                         <thead><tr><th>单号</th><th>患者</th><th>类型</th><th>科室/医生</th><th>就诊日期</th><th>时段</th><th>费用</th><th>状态</th><th>操作</th></tr></thead>

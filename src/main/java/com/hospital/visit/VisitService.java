@@ -9,6 +9,7 @@ import com.hospital.registration.Registration;
 import com.hospital.registration.RegistrationMapper;
 import com.hospital.registration.RegistrationView;
 import com.hospital.registration.factory.RegistrationFactory;
+import com.hospital.schedule.ScheduleMapper;
 import com.hospital.visit.template.GeneralVisitProcess;
 import com.hospital.visit.template.SpecialistVisitProcess;
 import com.hospital.visit.template.EmergencyVisitProcess;
@@ -36,6 +37,7 @@ public class VisitService {
     private final VisitRecordMapper visitRecordMapper;
     private final RegistrationMapper registrationMapper;
     private final DoctorMapper doctorMapper;
+    private final ScheduleMapper scheduleMapper;
     private final RegistrationEventPublisher eventPublisher;
 
     public VisitService(GeneralVisitProcess general,
@@ -44,6 +46,7 @@ public class VisitService {
                         VisitRecordMapper visitRecordMapper,
                         RegistrationMapper registrationMapper,
                         DoctorMapper doctorMapper,
+                        ScheduleMapper scheduleMapper,
                         RegistrationEventPublisher eventPublisher) {
         templates.put(Registration.TYPE_NORMAL, general);
         templates.put(Registration.TYPE_EXPERT, specialist);
@@ -51,7 +54,16 @@ public class VisitService {
         this.visitRecordMapper = visitRecordMapper;
         this.registrationMapper = registrationMapper;
         this.doctorMapper = doctorMapper;
+        this.scheduleMapper = scheduleMapper;
         this.eventPublisher = eventPublisher;
+    }
+
+    /** 归属校验：该挂号单的号源必须属于当前登录医生，防止医生越权接诊别人的患者 */
+    private void checkOwner(Registration reg, Long doctorUserId) {
+        Long ownerUserId = scheduleMapper.findDoctorUserIdBySchedule(reg.getScheduleId());
+        if (ownerUserId == null || !ownerUserId.equals(doctorUserId)) {
+            throw new BizException("该挂号单不属于当前医生，无权接诊");
+        }
     }
 
     /** 推进一个就诊环节（模板方法入口） */
@@ -62,6 +74,7 @@ public class VisitService {
         if (reg == null) {
             throw new BizException("挂号单不存在");
         }
+        checkOwner(reg, doctorUserId);
         if (!Registration.STATUS_BOOKED.equals(reg.getStatus())
                 && !Registration.STATUS_PAID.equals(reg.getStatus())) {
             throw new BizException("挂号单状态异常，无法接诊");
@@ -102,12 +115,13 @@ public class VisitService {
         }
     }
 
-    /** 就诊操作台需要的数据：挂号详情 + 流程模板 + 当前记录 */
-    public Map<String, Object> loadConsole(Long registrationId) {
+    /** 就诊操作台需要的数据：挂号详情 + 流程模板 + 当前记录（含归属校验） */
+    public Map<String, Object> loadConsole(Long registrationId, Long doctorUserId) {
         Registration reg = registrationMapper.selectById(registrationId);
         if (reg == null) {
             throw new BizException("挂号单不存在");
         }
+        checkOwner(reg, doctorUserId);
         VisitProcessTemplate template = templates.get(reg.getRegType());
         VisitRecord record = visitRecordMapper.findByRegistrationId(registrationId);
 
@@ -127,6 +141,11 @@ public class VisitService {
     /** 医生端：今日预约列表（急诊置顶已在 SQL 完成） */
     public List<RegistrationView> listTodayByDoctorUser(Long doctorUserId) {
         return registrationMapper.listTodayByDoctorUser(doctorUserId);
+    }
+
+    /** 医生端：指定日期的预约列表（未来号源也能提前查看、接诊） */
+    public List<RegistrationView> listByDoctorUserOnDate(Long doctorUserId, java.time.LocalDate workDate) {
+        return registrationMapper.listByDoctorUserOnDate(doctorUserId, workDate);
     }
 
     /** 医生端：进行中的接诊 */

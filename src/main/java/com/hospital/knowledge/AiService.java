@@ -40,6 +40,9 @@ public class AiService {
         Knowledge best = null;
         int bestScore = 0;
         for (Knowledge k : all) {
+            if (k.getKeywords() == null || k.getKeywords().trim().isEmpty()) {
+                continue;   // 知识库条目缺关键词时跳过，避免整站问答 NPE
+            }
             int score = 0;
             for (String kw : k.getKeywords().split("[,，\\s、]+")) {
                 if (kw.isEmpty()) continue;

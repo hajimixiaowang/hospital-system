@@ -42,19 +42,11 @@
                                     th:text="${sv.remainCount} + ' / ' + ${sv.totalCount}"></span></td>
                             <td><b style="color:var(--primary)" th:text="'¥' + ${feePreview[sv.id]}"></b></td>
                             <td>
-                                <form method="post" th:action="@{/patient/book}">
-                                    <input type="hidden" name="scheduleId" th:value="${sv.id}">
-                                    <select name="regType" style="width:auto;display:inline-block">
-                                        <option value="NORMAL">普通</option>
-                                        <option value="EXPERT">专家</option>
-                                        <option value="EMERGENCY">急诊</option>
-                                    </select>
-                                </form>
+                                <span class="badge info" th:text="${T(com.hospital.util.SlotText).regType(sv.regType)}"></span>
                             </td>
                             <td>
                                 <form method="post" th:action="@{/patient/book}" style="display:inline">
                                     <input type="hidden" name="scheduleId" th:value="${sv.id}">
-                                    <input type="hidden" name="regType" value="NORMAL">
                                     <button class="btn sm" type="submit">立即挂号</button>
                                 </form>
                             </td>

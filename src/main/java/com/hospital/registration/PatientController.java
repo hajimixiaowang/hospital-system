@@ -140,6 +140,7 @@ public class PatientController {
         List<ScheduleView> schedules = scheduleService.listAvailable();
         Map<Long, BigDecimal> feePreview = new HashMap<>();
         for (ScheduleView sv : schedules) {
+            sv.setRegType(registrationService.resolveRegType(sv));
             feePreview.put(sv.getId(), registrationService.previewFee(u, sv));
         }
         model.addAttribute("user", u);
@@ -171,6 +172,7 @@ public class PatientController {
         schedules.removeIf(sv -> !id.equals(sv.getDoctorId()));
         Map<Long, BigDecimal> feePreview = new HashMap<>();
         for (ScheduleView sv : schedules) {
+            sv.setRegType(registrationService.resolveRegType(sv));
             feePreview.put(sv.getId(), registrationService.previewFee(u, sv));
         }
         model.addAttribute("user", u);
@@ -185,9 +187,7 @@ public class PatientController {
     // ===== 挂号 / 支付 / 取消 =====
 
     @PostMapping("/patient/book")
-    public String book(@RequestParam Long scheduleId,
-                       @RequestParam(defaultValue = "NORMAL") String regType,
-                       HttpSession session) {
+    public String book(@RequestParam Long scheduleId, HttpSession session) {
         User u = user(session);
         ScheduleView target = null;
         for (ScheduleView sv : scheduleService.listAvailable()) {
@@ -199,7 +199,7 @@ public class PatientController {
         if (target == null) {
             throw new BizException("号源不存在或已不可预约");
         }
-        registrationService.book(u, target, regType);
+        registrationService.book(u, target);
         return "redirect:/patient/registrations";
     }
 

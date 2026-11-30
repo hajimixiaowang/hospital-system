@@ -14,7 +14,7 @@
                 </div>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>日期</th><th>时段</th><th>科室</th><th>医生</th><th>职称</th><th>剩余</th><th>应付</th><th>挂号</th></tr></thead>
+                        <thead><tr><th>日期</th><th>时段</th><th>科室</th><th>医生</th><th>职称</th><th>剩余</th><th>应付</th><th>挂号类型 / 操作</th></tr></thead>
                         <tbody>
                         <tr th:each="sv : ${schedules}">
                             <td th:text="${sv.workDate}"></td>
@@ -26,13 +26,9 @@
                                     th:text="${sv.remainCount} + '/' + ${sv.totalCount}"></span></td>
                             <td><b style="color:var(--primary)" th:text="'¥' + ${feePreview[sv.id]}"></b></td>
                             <td>
-                                <form method="post" th:action="@{/patient/book}" style="display:flex;gap:6px">
+                                <form method="post" th:action="@{/patient/book}" style="display:flex;gap:6px;align-items:center">
                                     <input type="hidden" name="scheduleId" th:value="${sv.id}">
-                                    <select name="regType" style="width:auto">
-                                        <option value="NORMAL">普通</option>
-                                        <option value="EXPERT">专家</option>
-                                        <option value="EMERGENCY">急诊</option>
-                                    </select>
+                                    <span class="badge info" th:text="${T(com.hospital.util.SlotText).regType(sv.regType)}"></span>
                                     <button class="btn sm" type="submit">挂号</button>
                                 </form>
                             </td>

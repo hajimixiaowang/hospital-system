@@ -107,7 +107,9 @@ public class SchedulePlan {
         }
 
         public Builder addTimeSlot(String timeSlot) {
-            this.timeSlots.add(timeSlot);
+            if (timeSlot != null && !timeSlot.trim().isEmpty() && !this.timeSlots.contains(timeSlot)) {
+                this.timeSlots.add(timeSlot);   // 去重：同一时段重复提交不会放出双份号源
+            }
             return this;
         }
 
@@ -131,6 +133,13 @@ public class SchedulePlan {
             }
             if (timeSlots.isEmpty()) {
                 throw new IllegalArgumentException("至少指定一个放号时段");
+            }
+            for (String slot : timeSlots) {
+                if (!Schedule.SLOT_MORNING.equals(slot)
+                        && !Schedule.SLOT_AFTERNOON.equals(slot)
+                        && !Schedule.SLOT_NIGHT.equals(slot)) {
+                    throw new IllegalArgumentException("非法的放号时段：" + slot);
+                }
             }
             if (countPerSlot <= 0 || countPerSlot > 200) {
                 throw new IllegalArgumentException("每时段号数必须在 1~200 之间");

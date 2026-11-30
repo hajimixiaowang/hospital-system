@@ -8,7 +8,13 @@
         <header th:replace="fragments :: topbar('今日患者列表', ${user})"></header>
         <div class="content">
             <div class="card">
-                <div class="card-head"><h2>👥 今日预约患者（急诊置顶）</h2></div>
+                <div class="card-head">
+                    <h2>👥 预约患者（急诊置顶）</h2>
+                    <form method="get" th:action="@{/doctor/today}" style="display:flex;gap:6px;align-items:center">
+                        <input type="date" name="date" th:value="${day}" style="width:auto">
+                        <button class="btn sm" type="submit">查看该日</button>
+                    </form>
+                </div>
                 <div class="table-wrap">
                     <table>
                         <thead><tr><th>单号</th><th>患者</th><th>联系方式</th><th>类型</th><th>挂号类型</th><th>时段</th><th>挂号费</th><th>状态</th><th>操作</th></tr></thead>
@@ -32,7 +38,8 @@
                                 <a class="btn sm ghost" th:href="@{/doctor/patient/records/{pid}(pid=${r.patientId})}">病历</a>
                             </td>
                         </tr>
-                        <tr th:if="${#lists.isEmpty(todayRegs)}"><td colspan="9" style="color:var(--text-muted)">今天暂无预约患者</td></tr>
+                        <tr th:if="${#lists.isEmpty(todayRegs)}"><td colspan="9" style="color:var(--text-muted)"
+                            th:text="${day} + ' 暂无预约患者'">暂无预约患者</td></tr>
                         </tbody>
                     </table>
                 </div>
