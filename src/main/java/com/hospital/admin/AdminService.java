@@ -4,6 +4,8 @@ import com.hospital.announcement.Announcement;
 import com.hospital.announcement.AnnouncementMapper;
 import com.hospital.common.BizException;
 import com.hospital.common.PasswordUtil;
+import com.hospital.favorite.Favorite;
+import com.hospital.favorite.FavoriteMapper;
 import com.hospital.knowledge.Knowledge;
 import com.hospital.knowledge.KnowledgeMapper;
 import com.hospital.notify.EventType;
@@ -13,11 +15,15 @@ import com.hospital.payment.PaymentMapper;
 import com.hospital.registration.Registration;
 import com.hospital.registration.RegistrationMapper;
 import com.hospital.registration.RegistrationView;
+import com.hospital.review.Review;
+import com.hospital.review.ReviewMapper;
 import com.hospital.schedule.Schedule;
 import com.hospital.schedule.ScheduleMapper;
 import com.hospital.schedule.SchedulePlan;
 import com.hospital.schedule.ScheduleService;
 import com.hospital.user.User;
+import com.hospital.visit.VisitRecord;
+import com.hospital.visit.VisitRecordMapper;
 import com.hospital.user.UserMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +35,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 管理端服务 —— 负责人：冯冠丰
@@ -48,13 +55,18 @@ public class AdminService {
     private final PaymentMapper paymentMapper;
     private final KnowledgeMapper knowledgeMapper;
     private final RegistrationEventPublisher eventPublisher;
+    private final VisitRecordMapper visitRecordMapper;
+    private final ReviewMapper reviewMapper;
+    private final FavoriteMapper favoriteMapper;
 
     public AdminService(DepartmentMapper departmentMapper, DoctorMapper doctorMapper,
                         UserMapper userMapper, ScheduleService scheduleService,
                         ScheduleMapper scheduleMapper, AnnouncementMapper announcementMapper,
                         DoctorQueryMapper doctorQueryMapper, RegistrationMapper registrationMapper,
                         PaymentMapper paymentMapper, KnowledgeMapper knowledgeMapper,
-                        RegistrationEventPublisher eventPublisher) {
+                        RegistrationEventPublisher eventPublisher,
+                        VisitRecordMapper visitRecordMapper, ReviewMapper reviewMapper,
+                        FavoriteMapper favoriteMapper) {
         this.departmentMapper = departmentMapper;
         this.doctorMapper = doctorMapper;
         this.userMapper = userMapper;
@@ -66,6 +78,9 @@ public class AdminService {
         this.paymentMapper = paymentMapper;
         this.knowledgeMapper = knowledgeMapper;
         this.eventPublisher = eventPublisher;
+        this.visitRecordMapper = visitRecordMapper;
+        this.reviewMapper = reviewMapper;
+        this.favoriteMapper = favoriteMapper;
     }
 
     public List<Department> listDepartments() {
@@ -178,6 +193,59 @@ public class AdminService {
             user.setRealName(realName.trim());
             user.setPhone(phone);
             userMapper.updateById(user);
+        }
+    }
+
+    /**
+     * 删除医生：连同其号源、号源下的挂号/支付/就诊/评价、收藏以及登录账号一起清理。
+     * 整个流程放在一个事务里，避免外键约束报错或留下孤儿数据。
+     */
+    @Transactional
+    public void deleteDoctor(Long id) {
+        Doctor doctor = doctorMapper.selectById(id);
+        if (doctor == null) {
+            throw new BizException("医生不存在");
+        }
+
+        // 1. 该医生名下的号源
+        List<Schedule> schedules = scheduleMapper.selectList(
+                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Schedule>()
+                        .eq("doctor_id", id));
+        List<Long> scheduleIds = schedules.stream().map(Schedule::getId).collect(Collectors.toList());
+
+        // 2. 号源下的挂号单及其支付、就诊、评价
+        if (!scheduleIds.isEmpty()) {
+            List<Registration> regs = registrationMapper.selectList(
+                    new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Registration>()
+                            .in("schedule_id", scheduleIds));
+            List<Long> regIds = regs.stream().map(Registration::getId).collect(Collectors.toList());
+            if (!regIds.isEmpty()) {
+                paymentMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Payment>()
+                        .in("registration_id", regIds));
+                visitRecordMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<VisitRecord>()
+                        .in("registration_id", regIds));
+                reviewMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Review>()
+                        .in("registration_id", regIds));
+                registrationMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Registration>()
+                        .in("id", regIds));
+            }
+            scheduleMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Schedule>()
+                    .in("id", scheduleIds));
+        }
+
+        // 3. 兜底清理直接引用该医生的记录（防止历史数据不经过号源关联）
+        visitRecordMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<VisitRecord>()
+                .eq("doctor_id", id));
+        reviewMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Review>()
+                .eq("doctor_id", id));
+        favoriteMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Favorite>()
+                .eq("doctor_id", id));
+
+        // 4. 医生档案与登录账号
+        Long userId = doctor.getUserId();
+        doctorMapper.deleteById(id);
+        if (userId != null) {
+            userMapper.deleteById(userId);
         }
     }
 

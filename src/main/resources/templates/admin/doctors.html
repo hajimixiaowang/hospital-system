@@ -58,7 +58,13 @@
                             <td th:text="${d.title}"></td>
                             <td th:text="'¥' + ${d.titleFee}"></td>
                             <td th:text="${d.phone} ?: '—'"></td>
-                            <td><a class="btn sm ghost" th:href="@{/admin/doctors(editId=${d.id})}">编辑</a></td>
+                            <td>
+                                <a class="btn sm ghost" th:href="@{/admin/doctors(editId=${d.id})}">编辑</a>
+                                <form method="post" th:action="@{/admin/doctor/del/{id}(id=${d.id})}" style="display:inline">
+                                    <button class="btn danger sm" type="submit"
+                                            th:onclick="return confirm('删除医生将同时删除其号源、挂号、支付、就诊记录、评价和收藏，且不可恢复。确认删除？')">删除</button>
+                                </form>
+                            </td>
                         </tr>
                         </tbody>
                     </table>

@@ -153,6 +153,17 @@ public class AdminController {
         return "redirect:/admin/doctors";
     }
 
+    @PostMapping("/admin/doctor/del/{id}")
+    public String delDoctor(@PathVariable Long id, RedirectAttributes ra) {
+        try {
+            adminService.deleteDoctor(id);
+            ra.addFlashAttribute("msg", "医生已删除，其号源、挂号及相关记录已一并清理");
+        } catch (BizException e) {
+            ra.addFlashAttribute("msg", "删除失败：" + e.getMessage());
+        }
+        return "redirect:/admin/doctors";
+    }
+
     // ===== 排班放号（建造者）与排班列表 =====
 
     @GetMapping("/admin/schedules")
