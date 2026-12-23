@@ -20,6 +20,7 @@ import com.hospital.review.ReviewMapper;
 import com.hospital.schedule.Schedule;
 import com.hospital.schedule.ScheduleMapper;
 import com.hospital.schedule.SchedulePlan;
+import com.hospital.schedule.SchedulePlanDirector;
 import com.hospital.schedule.ScheduleService;
 import com.hospital.user.User;
 import com.hospital.visit.VisitRecord;
@@ -255,18 +256,9 @@ public class AdminService {
     public int generateSchedulePlan(Long doctorId, LocalDate startDate, LocalDate endDate,
                                     List<String> timeSlots, Integer countPerSlot,
                                     boolean skipWeekend) {
-        SchedulePlan.Builder builder = new SchedulePlan.Builder()
-                .doctor(doctorId)
-                .dateRange(startDate, endDate);
-        for (String slot : timeSlots) {
-            builder.addTimeSlot(slot);
-        }
-        if (countPerSlot != null) {
-            builder.countPerSlot(countPerSlot);
-        }
-        builder.skipWeekend(skipWeekend);
-
-        SchedulePlan plan = builder.build();   // 非法配置在此统一失败
+        SchedulePlanDirector director = new SchedulePlanDirector(SchedulePlan.builder());
+        SchedulePlan plan = director.construct(doctorId, startDate, endDate,
+                timeSlots, countPerSlot, skipWeekend);   // 非法配置在 build() 统一失败
         return scheduleService.generateSchedules(plan);
     }
 

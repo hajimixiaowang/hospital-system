@@ -6,7 +6,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 【设计模式·建造者】排班计划 —— 负责人：冯冠丰
+ * 【设计模式·建造者】排班计划（Product） —— 负责人：冯冠丰
+ *
+ * 角色划分（GoF 标准结构）：
+ *   Product（产品）                  —— SchedulePlan
+ *   Builder（抽象建造者接口）        —— SchedulePlanBuilder
+ *   ConcreteBuilder（具体建造者）    —— ConcreteSchedulePlanBuilder
+ *   Director（指导者）               —— SchedulePlanDirector
  *
  * 为什么需要建造者：
  *   排班计划参数多且大部分可选（医生、日期范围、每周哪几天、时段集合、
@@ -28,14 +34,22 @@ public class SchedulePlan {
     private final int countPerSlot;            // 每时段号数
     private final boolean skipWeekend;         // 是否跳过周末
 
-    /** 构造器私有：只能通过 Builder 创建，保证校验必然执行 */
-    private SchedulePlan(Builder b) {
-        this.doctorId = b.doctorId;
-        this.startDate = b.startDate;
-        this.endDate = b.endDate;
-        this.timeSlots = b.timeSlots;
-        this.countPerSlot = b.countPerSlot;
-        this.skipWeekend = b.skipWeekend;
+    /**
+     * 构造器包级可见：由同包的具体建造者创建，校验必然在 build() 中执行，
+     * 外部无法绕过建造者直接 new 出产品。
+     */
+    SchedulePlan(ConcreteSchedulePlanBuilder builder) {
+        this.doctorId = builder.getDoctorId();
+        this.startDate = builder.getStartDate();
+        this.endDate = builder.getEndDate();
+        this.timeSlots = builder.getTimeSlots();
+        this.countPerSlot = builder.getCountPerSlot();
+        this.skipWeekend = builder.isSkipWeekend();
+    }
+
+    /** 建造者入口：返回抽象建造者，便于替换具体建造者 */
+    public static SchedulePlanBuilder builder() {
+        return new ConcreteSchedulePlanBuilder();
     }
 
     /** 展开计划：生成 放号日期 x 时段 的笛卡尔积明细（周末按需过滤） */
@@ -86,68 +100,23 @@ public class SchedulePlan {
         return skipWeekend;
     }
 
-    public static class Builder {
+    /**
+     * 旧版嵌套建造者的兼容壳，等价于 {@link ConcreteSchedulePlanBuilder}。
+     * 新代码请使用 {@link SchedulePlan#builder()} 或直接使用顶层具体建造者。
+     */
+    @Deprecated
+    public static class Builder extends ConcreteSchedulePlanBuilder {
 
-        private Long doctorId;
-        private LocalDate startDate;
-        private LocalDate endDate;
-        private final List<String> timeSlots = new ArrayList<>();
-        private int countPerSlot = 20;          // 默认每时段 20 个号
-        private boolean skipWeekend = false;
-
+        @Override
         public Builder doctor(Long doctorId) {
-            this.doctorId = doctorId;
+            super.doctor(doctorId);
             return this;
         }
 
+        @Override
         public Builder dateRange(LocalDate startDate, LocalDate endDate) {
-            this.startDate = startDate;
-            this.endDate = endDate;
+            super.dateRange(startDate, endDate);
             return this;
-        }
-
-        public Builder addTimeSlot(String timeSlot) {
-            if (timeSlot != null && !timeSlot.trim().isEmpty() && !this.timeSlots.contains(timeSlot)) {
-                this.timeSlots.add(timeSlot);   // 去重：同一时段重复提交不会放出双份号源
-            }
-            return this;
-        }
-
-        public Builder countPerSlot(int countPerSlot) {
-            this.countPerSlot = countPerSlot;
-            return this;
-        }
-
-        public Builder skipWeekend(boolean skipWeekend) {
-            this.skipWeekend = skipWeekend;
-            return this;
-        }
-
-        /** 构建时统一校验，非法配置直接失败，绝不带病投产 */
-        public SchedulePlan build() {
-            if (doctorId == null) {
-                throw new IllegalArgumentException("排班计划必须指定医生");
-            }
-            if (startDate == null || endDate == null || endDate.isBefore(startDate)) {
-                throw new IllegalArgumentException("排班日期范围不合法");
-            }
-            if (timeSlots.isEmpty()) {
-                throw new IllegalArgumentException("至少指定一个放号时段");
-            }
-            for (String slot : timeSlots) {
-                if (!Schedule.SLOT_MORNING.equals(slot)
-                        && !Schedule.SLOT_AFTERNOON.equals(slot)
-                        && !Schedule.SLOT_NIGHT.equals(slot)) {
-                    throw new IllegalArgumentException("非法的放号时段：" + slot);
-                }
-            }
-            if (countPerSlot <= 0 || countPerSlot > 200) {
-                throw new IllegalArgumentException("每时段号数必须在 1~200 之间");
-            }
-            if (startDate.isBefore(LocalDate.now())) {
-                throw new IllegalArgumentException("排班起始日期不能早于今天");
-            }
-            return new SchedulePlan(this);
         }
     }
 }

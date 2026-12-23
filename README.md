@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 刘嘉钊 | 挂号模块（号源查询、下单、计费） | **策略 + 工厂方法** | `FeeStrategy` / `FeeCalculator`；`RegistrationFactory` / `RegistrationProduct` |
 | 陈梓健 | 就诊与通知模块（就诊流程、消息通知） | **观察者 + 模板方法** | `RegistrationEventPublisher` / 3个`Listener`；`VisitProcessTemplate` / 3个流程子类 |
-| 冯冠丰 | 号源与基础模块（号源生成、排班、用户权限、科室管理） | **单例 + 建造者** | `NumberSourceGenerator`（DCL单例）；`SchedulePlan.Builder` |
+| 冯冠丰 | 号源与基础模块（号源生成、排班、用户权限、科室管理） | **单例 + 建造者** | `NumberSourceGenerator`（DCL单例）；`SchedulePlan` / `SchedulePlanBuilder` / `ConcreteSchedulePlanBuilder` / `SchedulePlanDirector` |
 
 技术栈：Spring Boot 2.7.18 + MyBatis-Plus 3.5.3 + MySQL 8 + Thymeleaf（纯手写CSS，无CDN依赖，离线可演示）
 
@@ -58,7 +58,9 @@ mvn spring-boot:run
 | 观察者 | 主题 | `RegistrationEventPublisher`（广播）/ `RegistrationEvent`（事件） |
 | 单例 | 唯一实例 | `NumberSourceGenerator`（双重检查锁 + volatile） |
 | 建造者 | 产品 | `SchedulePlan` |
-| 建造者 | 建造者 | `SchedulePlan.Builder`（链式 + build() 统一校验） |
+| 建造者 | 抽象建造者 | `SchedulePlanBuilder` |
+| 建造者 | 具体建造者 | `ConcreteSchedulePlanBuilder`（链式 + build() 统一校验） |
+| 建造者 | 指导者 | `SchedulePlanDirector`（由 `AdminService.generateSchedulePlan()` 调用） |
 
 **模式协作点（评分标准里的"模式融合"）**：
 - 工厂 ↔ 策略：`RegistrationFactory.create()` 内调 `FeeCalculator.calcFee()` —— 造哪种单（工厂）与收多少钱（策略）解耦。
